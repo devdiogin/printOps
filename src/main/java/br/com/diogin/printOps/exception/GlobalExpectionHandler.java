@@ -65,4 +65,24 @@ public class GlobalExpectionHandler {
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
+
+    @ExceptionHandler(PrinterNotFoundException.class)
+    public ResponseEntity<ResponseError> handlePrinterNotFound(PrinterNotFoundException e) {
+        var response = new ResponseError(
+                LocalDateTime.now(Clock.systemDefaultZone()),
+                HttpStatus.NOT_FOUND,
+                e.getMessage()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(PrinterDuplicateException.class)
+    public ResponseEntity<ResponseError> handleSectorDuplicate(PrinterDuplicateException e) {
+        var response = new ResponseError(
+                LocalDateTime.now(Clock.systemDefaultZone()),
+                HttpStatus.CONFLICT,
+                e.getMessage()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
 }

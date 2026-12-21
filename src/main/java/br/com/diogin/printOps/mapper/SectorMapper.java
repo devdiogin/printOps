@@ -9,7 +9,7 @@ import org.mapstruct.MappingTarget;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring", uses =  {FactoryMapper.class})
+@Mapper(componentModel = "spring", uses = {FactoryMapper.class})
 public interface SectorMapper {
 
     @Mapping(target = "id", ignore = true)
@@ -24,5 +24,9 @@ public interface SectorMapper {
     @Mapping(source = "factory.name", target = "factoryName")
     List<SectorResponseDto> toResponseList(List<SectorEntity> sector);
 
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "factory", ignore = true)
+    @Mapping(target = "printers", ignore = true)
+    @Mapping(target = "active", ignore = true)
     void update(SectorRequestDto dto, @MappingTarget SectorEntity sector);
 }

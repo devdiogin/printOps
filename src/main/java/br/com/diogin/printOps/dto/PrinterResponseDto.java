@@ -11,9 +11,8 @@ public record PrinterResponseDto(
         String mac,
         String serialNumber,
         Manufacturer manufacturer,
-        SectorResponseDto sector,
-        List<CountingResponseDto> countings,
         String sectorName,
+        List<CountingResponseDto> countings,
         Boolean active
 ) {
 }
