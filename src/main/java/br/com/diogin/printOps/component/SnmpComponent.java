@@ -1,4 +1,4 @@
-package br.com.diogin.printOps.service;
+package br.com.diogin.printOps.component;
 
 import org.snmp4j.CommunityTarget;
 import org.snmp4j.PDU;
@@ -9,10 +9,12 @@ import org.snmp4j.smi.OctetString;
 import org.snmp4j.smi.UdpAddress;
 import org.snmp4j.smi.VariableBinding;
 import org.snmp4j.transport.DefaultUdpTransportMapping;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
-public class SnmpService {
+@Component
+public class SnmpComponent {
 
     private static final OID TOTAL_PAGES = new OID("1.3.6.1.2.1.43.10.2.1.4.1.1");
 

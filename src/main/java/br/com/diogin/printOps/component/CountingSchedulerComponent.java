@@ -1,10 +1,13 @@
-package br.com.diogin.printOps.service;
+package br.com.diogin.printOps.component;
 
+import br.com.diogin.printOps.service.CountingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 
+@Component
 @RequiredArgsConstructor
-public class CountingSchedulerService {
+public class CountingSchedulerComponent {
 
     private final CountingService countingService;
 

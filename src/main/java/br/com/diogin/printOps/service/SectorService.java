@@ -26,7 +26,7 @@ public class SectorService {
     private final FactoryRepository factoryRepository;
     private final SectorMapper sectorMapper;
 
-    private static final String FACTORY_NOT_FOUND = "Fábrica não encotrada.";
+    private static final String FACTORY_NOT_FOUND = "Fábrica não encontrada.";
     private static final String SECTOR_NOT_FOUND = "Setor não encontrado";
     private static final String SECTOR_DUPLICATE = "Setor duplicado";
 
@@ -76,10 +76,14 @@ public class SectorService {
         SectorEntity sector = sectorRepository.findById(id)
                 .orElseThrow(() -> new SectorNotFoundException(SECTOR_NOT_FOUND));
 
+        FactoryEntity factory = factoryRepository.findById(dto.factoryId())
+                .orElseThrow(() -> new FactoryNotFoundException(FACTORY_NOT_FOUND));
+
         if (sectorRepository.existsByNameIgnoreCaseAndFactoryId(dto.name(), dto.factoryId())) {
             throw new SectorDuplicateException(SECTOR_DUPLICATE);
         }
         sectorMapper.update(dto, sector);
+        sector.setFactory(factory);
 
         return sectorMapper.toResponse(sector);
     }
@@ -96,6 +100,5 @@ public class SectorService {
         SectorEntity sector = sectorRepository.findById(id)
                 .orElseThrow(() -> new SectorNotFoundException(SECTOR_NOT_FOUND));
         sector.setActive(false);
-
     }
 }

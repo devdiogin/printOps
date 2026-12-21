@@ -1,5 +1,6 @@
 package br.com.diogin.printOps.service;
 
+import br.com.diogin.printOps.component.SnmpComponent;
 import br.com.diogin.printOps.entity.CountingEntity;
 import br.com.diogin.printOps.entity.PrinterEntity;
 import br.com.diogin.printOps.mapper.CountingMapper;
@@ -21,7 +22,7 @@ public class CountingService {
     private final CountingRepository countingRepository;
     private final PrinterRepository printerRepository;
     private final CountingMapper countingMapper;
-    private final SnmpService snmpService;
+    private final SnmpComponent snmpComponent;
 
     private static final String PRINTER_NOT_FOUND = "Impressora não encontrada";
 
@@ -31,7 +32,7 @@ public class CountingService {
 
         for (PrinterEntity printer : printerRepository.findAllByActiveTrue()) {
             try {
-                long total = snmpService.readTotalPages(printer.getIp(), printer.getSnmpCommunity());
+                long total = snmpComponent.readTotalPages(printer.getIp(), printer.getSnmpCommunity());
 
                 CountingEntity counting = countingRepository
                         .findByPrinterAndReferenceDate(printer, today)
