@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 public record CountingResponseDto(
         Long id,
-        PrinterResponseDto printer,
+        String printerName,
         LocalDate referenceDate,
         Long totalCounter, 
         Long monoCounter, 

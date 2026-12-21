@@ -6,7 +6,6 @@ public record PrinterSummaryDto(
         Long id,
         String name,
         String ip,
-        String mac,
         String serialNumber,
         Manufacturer manufacturer,
         SectorSummaryDto sector,

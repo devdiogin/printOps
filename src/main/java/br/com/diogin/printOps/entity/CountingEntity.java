@@ -13,6 +13,7 @@ import java.time.*;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class CountingEntity {
 
