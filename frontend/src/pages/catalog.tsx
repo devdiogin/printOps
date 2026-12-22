@@ -1,0 +1,255 @@
+import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Ellipsis, Plus, Eye, Pencil, Power } from 'lucide-react'
+import { PageHeader, DataTable, SearchInput, Status, Result } from '@/components/common'
+import { Button } from '@/components/ui/button'
+import { Dropdown, Item, ConfirmDialog } from '@/components/ui/overlays'
+import { FactoryForm, SectorForm, PrinterForm } from '@/components/forms'
+import { Modal } from '@/components/ui/overlays'
+import { manufacturers } from '@/types/api'
+import { useFactorySearch, useSectors, usePrinters, useOperation } from '@/hooks/data'
+import { useFilters } from '@/hooks/filters'
+import { factoryService } from '@/services/factoryService'
+import { sectorService } from '@/services/sectorService'
+import { printerService } from '@/services/printerService'
+import type { Factory, Sector, Printer, RecordBase, Collection } from '@/types/api'
+type CatalogProps<T extends RecordBase> = {
+  title: string
+  add: string
+  description: string
+  columns: string[]
+  query: { data?: Collection<T>; error: Error | null }
+  cells: (item: T) => React.ReactNode[]
+  form: React.ComponentType<{ record?: T; close: () => void }>
+  related?: (item: T) => RecordBase[]
+  filters?: React.ReactNode
+  action: string
+  service: { setActive: (id: number, active: boolean) => Promise<unknown> }
+}
+function Catalog<T extends RecordBase>({
+  title,
+  add,
+  description,
+  columns,
+  query,
+  cells,
+  form: Form,
+  related,
+  filters,
+  action,
+  service,
+}: CatalogProps<T>) {
+  const [edit, setEdit] = useState<T | 'new'>()
+  const [target, setTarget] = useState<T>()
+  const { read, clear } = useFilters()
+  const [selected, setSelected] = useState<T>()
+  const { search } = useLocation()
+  const change = useOperation(
+    (item: T) => service.setActive(item.id, !item.active),
+    'Status atualizado.',
+    () => setTarget(undefined),
+  )
+  return (
+    <>
+      <PageHeader title={title} description={description}>
+        <Button onClick={() => setEdit('new')}>
+          <Plus />
+          {add}
+        </Button>
+      </PageHeader>
+      <section className="panel">
+        <div className="filters">
+          {filters ?? <SearchInput />}
+          {['q', 'by', 'brand'].some(read) && (
+            <Button variant="ghost" onClick={clear}>
+              Limpar filtros
+            </Button>
+          )}
+        </div>
+        <Result
+          query={query}
+          unavailable={
+            read('by') === 'brand' && read('brand')
+              ? 'Pesquisa por fabricante indisponível no servidor. Limpe os filtros para consultar as impressoras.'
+              : undefined
+          }
+        >
+          {(data) => {
+            const rows = Array.isArray(data) ? data : data.content
+            return (
+              <DataTable
+                headers={[...columns, 'Status', 'Ações']}
+                page={Array.isArray(data) ? undefined : data}
+                empty={
+                  read('q') || read('brand')
+                    ? 'Nenhum resultado para os filtros.'
+                    : 'Nenhum registro cadastrado.'
+                }
+                rows={rows.map((item) => [
+                  ...cells(item),
+                  <Status active={item.active} female={title !== 'Setores'} />,
+                  <Dropdown
+                    trigger={
+                      <Button variant="ghost" size="icon" title={'Ações de ' + item.name}>
+                        <Ellipsis />
+                      </Button>
+                    }
+                  >
+                    {related ? (
+                      <Item onSelect={() => setSelected(item)}>
+                        <Eye />
+                        {action}
+                      </Item>
+                    ) : (
+                      <Item asChild>
+                        <Link state={{ search }} to={'/printers/' + item.id}>
+                          <Eye />
+                          {action}
+                        </Link>
+                      </Item>
+                    )}
+                    <Item onSelect={() => setEdit(item)}>
+                      <Pencil />
+                      Editar
+                    </Item>
+                    <Item
+                      disabled={change.isPending}
+                      onSelect={() => (item.active ? setTarget(item) : change.mutate(item))}
+                    >
+                      <Power />
+                      {item.active ? 'Desativar' : 'Ativar'}
+                    </Item>
+                  </Dropdown>,
+                ])}
+              />
+            )
+          }}
+        </Result>
+        {selected && related && (
+          <Modal close={() => setSelected(undefined)} title={selected.name}>
+            <DataTable
+              headers={[title === 'Fábricas' ? 'Setor' : 'Impressora', 'Status']}
+              rows={related(selected).map((item) => [
+                title === 'Setores' ? (
+                  <Link to={'/printers/' + item.id}>{item.name}</Link>
+                ) : (
+                  item.name
+                ),
+                <Status active={item.active} female={title === 'Setores'} />,
+              ])}
+            />
+          </Modal>
+        )}
+      </section>
+      {edit && <Form record={edit === 'new' ? undefined : edit} close={() => setEdit(undefined)} />}
+      {target && (
+        <ConfirmDialog
+          title="Desativar"
+          danger
+          close={() => setTarget(undefined)}
+          busy={change.isPending}
+          confirm={() => change.mutate(target)}
+        >
+          Deseja desativar {target.name}?
+        </ConfirmDialog>
+      )}
+    </>
+  )
+}
+
+export function Factories() {
+  return (
+    <Catalog<Factory>
+      title="Fábricas"
+      add="Nova fábrica"
+      description="Gerencie as fábricas e consulte os setores vinculados."
+      columns={['Nome', 'Setores']}
+      query={useFactorySearch()}
+      cells={(f) => [
+        f.name,
+        <small title="O servidor ainda não fornece o total de setores.">Indisponível</small>,
+      ]}
+      form={FactoryForm}
+      related={(f) => f.sectors}
+      action="Ver setores"
+      service={factoryService}
+    />
+  )
+}
+export function Sectors() {
+  return (
+    <Catalog<Sector>
+      title="Setores"
+      add="Novo setor"
+      description="Gerencie os setores de cada fábrica."
+      columns={['Nome', 'Fábrica', 'Impressoras']}
+      query={useSectors()}
+      cells={(s) => [
+        s.name,
+        s.factoryName,
+        <small title="O servidor ainda não fornece o total de impressoras.">Indisponível</small>,
+      ]}
+      form={SectorForm}
+      related={(s) => s.printers}
+      action="Ver impressoras"
+      service={sectorService}
+    />
+  )
+}
+export function Printers() {
+  const { read, update } = useFilters()
+  const { search } = useLocation()
+  const mode = read('by') || 'name'
+  const filters = (
+    <>
+      <select
+        aria-label="Pesquisar por"
+        value={mode}
+        onChange={(e) => update({ by: e.target.value, q: '', brand: '' })}
+      >
+        <option value="name">Nome</option>
+        <option value="ip">Endereço IP</option>
+        <option value="brand">Fabricante</option>
+      </select>
+      {mode === 'brand' ? (
+        <select
+          aria-label="Fabricante"
+          value={read('brand')}
+          onChange={(e) => update({ brand: e.target.value })}
+        >
+          <option value="">Todos os fabricantes</option>
+          {manufacturers.map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </select>
+      ) : (
+        <SearchInput
+          key={mode}
+          placeholder={mode === 'ip' ? 'Pesquisar por IP' : 'Pesquisar por nome'}
+        />
+      )}
+    </>
+  )
+  return (
+    <Catalog<Printer>
+      title="Impressoras"
+      add="Nova impressora"
+      description="Gerencie os equipamentos cadastrados."
+      columns={['Impressora', 'Fabricante', 'Endereço IP', 'Setor', 'Número de série']}
+      query={usePrinters()}
+      filters={filters}
+      cells={(p) => [
+        <Link state={{ search }} to={'/printers/' + p.id}>
+          {p.name}
+        </Link>,
+        p.manufacturer,
+        p.ip,
+        p.sectorName,
+        p.serialNumber,
+      ]}
+      form={PrinterForm}
+      action="Visualizar detalhes"
+      service={printerService}
+    />
+  )
+}

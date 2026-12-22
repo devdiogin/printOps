@@ -59,7 +59,7 @@ public class PrinterService {
 
     @Transactional(readOnly = true)
     public Page<PrinterResponseDto> findAll(Pageable pageable) {
-        return printerRepository.findAll(pageable)
+        return printerRepository.findAllByOrderByNameAsc(pageable)
                 .map(printerMapper::toResponse);
     }
 

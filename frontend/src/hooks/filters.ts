@@ -1,0 +1,22 @@
+import { useSearchParams } from 'react-router-dom'
+export function useFilters() {
+  const [params, setParams] = useSearchParams()
+  const read = (name: string) => params.get(name) ?? ''
+  function update(values: Record<string, string>, replace = false) {
+    setParams(
+      (old) => {
+        const next = new URLSearchParams(old)
+        next.delete('page')
+        for (const [key, value] of Object.entries(values)) {
+          if (value) next.set(key, value)
+          else next.delete(key)
+        }
+        return next
+      },
+      { replace },
+    )
+  }
+  const size = [10, 20, 50].includes(Number(read('size'))) ? Number(read('size')) : 10
+  const page = Math.min(2147483647, Math.max(1, Math.floor(Number(read('page')) || 1)))
+  return { read, update, page, size, clear: () => setParams({}) }
+}

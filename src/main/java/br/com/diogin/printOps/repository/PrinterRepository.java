@@ -19,4 +19,6 @@ public interface PrinterRepository extends JpaRepository<PrinterEntity, Long> {
     Page<PrinterEntity> findByManufacturerContainingIgnoreCase(String manufacturer, Pageable pageable);
 
     List<PrinterEntity> findAllByActiveTrue();
+
+    Page<PrinterEntity> findAllByOrderByNameAsc(Pageable pageable);
 }
