@@ -12,7 +12,9 @@ public record PrinterResponseDto(
         String serialNumber,
         Manufacturer manufacturer,
         String sectorName,
-        List<CountingResponseDto> countings,
+//        LocalDate referenceDate,
+//        Long totalCounter,
+        List<CountingSummaryDto> countings,
         Boolean active
 ) {
 }

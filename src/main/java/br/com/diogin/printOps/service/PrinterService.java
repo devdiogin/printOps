@@ -119,12 +119,4 @@ public class PrinterService {
                 .orElseThrow(() -> new  PrinterNotFoundException(PRINTER_NOT_FOUND));
         printer.setActive(false);
     }
-
-    @Transactional(readOnly = true)
-    public String returnCommunity(String ip) {
-        PrinterEntity printer = printerRepository.findByIp(ip)
-                .orElseThrow(() -> new PrinterNotFoundException(PRINTER_NOT_FOUND));
-
-        return printer.getSnmpCommunity();
-    }
 }

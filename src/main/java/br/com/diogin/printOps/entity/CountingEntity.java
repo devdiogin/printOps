@@ -15,6 +15,7 @@ import java.time.*;
 @NoArgsConstructor
 @Builder
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString
 public class CountingEntity {
 
     @Id

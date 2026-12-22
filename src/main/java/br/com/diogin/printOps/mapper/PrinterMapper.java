@@ -19,8 +19,11 @@ public interface PrinterMapper {
     PrinterEntity toEntity(PrinterRequestDto dto);
 
     @Mapping(source = "sector.name", target = "sectorName")
+//    @Mapping(source = "countings.referenceDate", target = "referenceDate")
+//    @Mapping(source = "countings.totalCounter", target = "totalCounter")
     PrinterResponseDto toResponse(PrinterEntity dto);
 
+    @Mapping(source = "sector.name", target = "sectorName")
     List<PrinterResponseDto> toResponseList(List<PrinterEntity> dto);
 
     @Mapping(target = "id", ignore = true)

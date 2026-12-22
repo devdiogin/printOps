@@ -85,4 +85,24 @@ public class GlobalExpectionHandler {
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
+
+    @ExceptionHandler(CountingNotFoundException.class)
+    public ResponseEntity<ResponseError> handleCountingNotFound(CountingNotFoundException e) {
+        var response = new ResponseError(
+                LocalDateTime.now(Clock.systemDefaultZone()),
+                HttpStatus.NOT_FOUND,
+                e.getMessage()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ResponseError> handleCountingFailled(IllegalStateException e) {
+        var response = new ResponseError(
+                LocalDateTime.now(Clock.systemDefaultZone()),
+                HttpStatus.REQUEST_TIMEOUT,
+                e.getMessage()
+        );
+        return ResponseEntity.status(HttpStatus.REQUEST_TIMEOUT).body(response);
+    }
 }

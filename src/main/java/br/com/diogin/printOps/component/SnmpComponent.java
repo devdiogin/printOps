@@ -19,13 +19,14 @@ public class SnmpComponent {
     private static final OID TOTAL_PAGES = new OID("1.3.6.1.2.1.43.10.2.1.4.1.1");
 
     public long readTotalPages(String ip, String community) {
+
         try (Snmp snmp = new Snmp(new DefaultUdpTransportMapping())) {
             snmp.listen();
 
             CommunityTarget<UdpAddress> target = new CommunityTarget<>();
             target.setAddress(new UdpAddress(ip + "/161"));
             target.setCommunity(new OctetString(community));
-            target.setVersion(SnmpConstants.version2c);
+            target.setVersion(SnmpConstants.version1);
             target.setTimeout(2000);
             target.setRetries(2);
 
