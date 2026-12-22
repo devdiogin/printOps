@@ -64,6 +64,18 @@ public class PrinterService {
     }
 
     @Transactional(readOnly = true)
+    public Page<PrinterResponseDto> findAllByActiveTrue(Pageable pageable) {
+        return printerRepository.findAllByActiveTrue(pageable)
+                .map(printerMapper::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PrinterResponseDto> findAllByActiveFalse(Pageable pageable) {
+        return printerRepository.findAllByActiveFalse(pageable)
+                .map(printerMapper::toResponse);
+    }
+
+    @Transactional(readOnly = true)
     public PrinterResponseDto findById(Long id) {
         PrinterEntity printer = printerRepository.findById(id)
                 .orElseThrow(() -> new PrinterNotFoundException(PRINTER_NOT_FOUND));

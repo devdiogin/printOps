@@ -27,7 +27,7 @@ O Spring Boot é a fonte dos dados, regras e resultados. O React controla a inte
 | `/printers/:id` | Cadastro e histórico recebido no DTO, na ordem original. | Fábrica, última leitura válida, indicadores e série individual. |
 | `/countings` | Histórico paginado, consulta por data e coleta manual com confirmação. | Fechamento, período personalizado e correção da busca por impressora e data. |
 | `/reports` | Seleção de tipo e estrutura da prévia. | Resultados, filtros e downloads de relatórios. |
-| `/factories`, `/sectors` | Pesquisa, cadastro, edição, ativação, desativação e visualização das listas de vínculos. | Totais de vínculos calculados pela API. |
+| `/factories`, `/sectors` | Pesquisa, cadastro, edição, ativação, desativação e consulta dos vínculos pelo badge de quantidade. | Filtros combinados e identificação da fábrica por ID no setor. |
 
 As opções sem contrato permanecem indisponíveis. As telas não chamam rotas sugeridas. O painel solicita uma página com até cinco registros de `/counting`, usando `sort=collectedAt,desc`. A data exibida é de registro. Uma recoleta no mesmo dia pode preservar o horário anterior.
 

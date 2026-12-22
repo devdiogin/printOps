@@ -3,9 +3,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { Ellipsis, Plus, Eye, Pencil, Power } from 'lucide-react'
 import { PageHeader, DataTable, SearchInput, Status, Result } from '@/components/common'
 import { Button } from '@/components/ui/button'
-import { Dropdown, Item, ConfirmDialog } from '@/components/ui/overlays'
+import { Dropdown, Item, ConfirmDialog, Modal } from '@/components/ui/overlays'
 import { FactoryForm, SectorForm, PrinterForm } from '@/components/forms'
-import { Modal } from '@/components/ui/overlays'
 import { manufacturers } from '@/types/api'
 import { useFactorySearch, useSectors, usePrinters, useOperation } from '@/hooks/data'
 import { useFilters } from '@/hooks/filters'
@@ -21,7 +20,7 @@ type CatalogProps<T extends RecordBase> = {
   query: { data?: Collection<T>; error: Error | null }
   cells: (item: T) => React.ReactNode[]
   form: React.ComponentType<{ record?: T; close: () => void }>
-  related?: (item: T) => RecordBase[]
+  related?: (item: T) => RecordBase[] | null | undefined
   filters?: React.ReactNode
   action: string
   service: { setActive: (id: number, active: boolean) => Promise<unknown> }
@@ -43,12 +42,30 @@ function Catalog<T extends RecordBase>({
   const [target, setTarget] = useState<T>()
   const { read, clear } = useFilters()
   const [selected, setSelected] = useState<T>()
+  const linked = selected && related?.(selected)
   const { search } = useLocation()
   const change = useOperation(
     (item: T) => service.setActive(item.id, !item.active),
     'Status atualizado.',
     () => setTarget(undefined),
   )
+  function countBadge(item: T, count?: number) {
+    if (count === undefined) return <span className="text-muted">—</span>
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="badge count-badge"
+        title={action}
+        aria-label={action + ' de ' + item.name + ' (' + count + ')'}
+        aria-haspopup="dialog"
+        onClick={() => setSelected(item)}
+      >
+        {count}
+      </Button>
+    )
+  }
   return (
     <>
       <PageHeader title={title} description={description}>
@@ -87,6 +104,7 @@ function Catalog<T extends RecordBase>({
                 }
                 rows={rows.map((item) => [
                   ...cells(item),
+                  ...(related ? [countBadge(item, related(item)?.length)] : []),
                   <Status active={item.active} female={title !== 'Setores'} />,
                   <Dropdown
                     trigger={
@@ -95,12 +113,7 @@ function Catalog<T extends RecordBase>({
                       </Button>
                     }
                   >
-                    {related ? (
-                      <Item onSelect={() => setSelected(item)}>
-                        <Eye />
-                        {action}
-                      </Item>
-                    ) : (
+                    {!related && (
                       <Item asChild>
                         <Link state={{ search }} to={'/printers/' + item.id}>
                           <Eye />
@@ -125,11 +138,11 @@ function Catalog<T extends RecordBase>({
             )
           }}
         </Result>
-        {selected && related && (
+        {selected && linked && (
           <Modal close={() => setSelected(undefined)} title={selected.name}>
             <DataTable
               headers={[title === 'Fábricas' ? 'Setor' : 'Impressora', 'Status']}
-              rows={related(selected).map((item) => [
+              rows={linked.map((item) => [
                 title === 'Setores' ? (
                   <Link to={'/printers/' + item.id}>{item.name}</Link>
                 ) : (
@@ -165,10 +178,7 @@ export function Factories() {
       description="Gerencie as fábricas e consulte os setores vinculados."
       columns={['Nome', 'Setores']}
       query={useFactorySearch()}
-      cells={(f) => [
-        f.name,
-        <small title="O servidor ainda não fornece o total de setores.">Indisponível</small>,
-      ]}
+      cells={(f) => [f.name]}
       form={FactoryForm}
       related={(f) => f.sectors}
       action="Ver setores"
@@ -184,11 +194,7 @@ export function Sectors() {
       description="Gerencie os setores de cada fábrica."
       columns={['Nome', 'Fábrica', 'Impressoras']}
       query={useSectors()}
-      cells={(s) => [
-        s.name,
-        s.factoryName,
-        <small title="O servidor ainda não fornece o total de impressoras.">Indisponível</small>,
-      ]}
+      cells={(s) => [s.name, s.factoryName]}
       form={SectorForm}
       related={(s) => s.printers}
       action="Ver impressoras"

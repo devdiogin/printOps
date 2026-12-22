@@ -82,7 +82,7 @@ export function FactoryForm({ record, close }: FormProps<Factory>) {
 }
 export function SectorForm({ record, close }: FormProps<Sector>) {
   const factories = useFactories()
-  const factory = factories.data?.find((f) => f.sectors.some((s) => s.id === record?.id))
+  const factory = factories.data?.find((f) => f.sectors?.some((s) => s.id === record?.id))
   const {
     register,
     handleSubmit,
@@ -128,7 +128,7 @@ export function PrinterForm({ record, close }: FormProps<Printer>) {
   const factories = useFactories(!record)
   const sectors = usePrinterSector(record)
   // The existing sector is identified by the server-provided membership, never by its name alone.
-  const matches = sectors.data?.filter((s) => s.printers.some((p) => p.id === record?.id))
+  const matches = sectors.data?.filter((s) => s.printers?.some((p) => p.id === record?.id))
   const sector = matches?.length === 1 ? matches[0] : undefined
   const [factory, setFactory] = useState('')
   const [show, setShow] = useState(false)

@@ -1,6 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { DataTable, Collect, Result } from '@/components/common'
@@ -8,8 +8,8 @@ import { PrinterForm, FactoryForm } from '@/components/forms'
 import { countingService } from '@/services/countingService'
 import { factoryService } from '@/services/factoryService'
 import { sectorService } from '@/services/sectorService'
-import { ApiError } from '@/services/http'
-import { Factories, Printers } from '@/pages/catalog'
+import { api, ApiError } from '@/services/http'
+import { Factories, Printers, Sectors } from '@/pages/catalog'
 import { printerService } from '@/services/printerService'
 function view(element: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -146,13 +146,53 @@ it('mascara e exige comunidade na edição e bloqueia setor', async () => {
   )
 })
 
-it('mostra a relação recebida sem calcular o total de setores', async () => {
-  vi.spyOn(factoryService, 'all').mockResolvedValue([
-    { id: 4, name: 'Sul', active: true, sectors: [{ id: 2, name: 'Expedição', active: true }] },
-  ])
-  const user = view(<Factories />)
-  expect(await screen.findByText('Indisponível')).toBeVisible()
-  await user.click(screen.getByTitle('Ações de Sul'))
-  await user.click(await screen.findByText('Ver setores'))
-  expect(await screen.findByText('Expedição')).toBeVisible()
-})
+it.each(['Fábricas', 'Setores'])(
+  '%s abre os vínculos do badge sem novas consultas',
+  async (title) => {
+    const factories = title === 'Fábricas'
+    const field = factories ? 'sectors' : 'printers'
+    const action = factories ? 'Ver setores' : 'Ver impressoras'
+    const row = { id: 1, name: 'Sul', active: true, factoryName: 'Matriz' }
+    const content = [
+      {
+        ...row,
+        [field]: [
+          { id: 5, name: 'A', active: true },
+          { id: 6, name: 'B', active: false },
+        ],
+      },
+      { ...row, id: 2, name: 'Norte', active: false, [field]: [] },
+      { ...row, id: 3, name: 'Leste', [field]: null },
+      { ...row, id: 4, name: 'Oeste' },
+    ]
+    const get = vi.spyOn(api, 'get').mockResolvedValue({
+      data: factories ? content : { ...page, content, totalElements: 4, totalPages: 1, last: true },
+    })
+    const user = view(factories ? <Factories /> : <Sectors />)
+    const badge = await screen.findByRole('button', { name: action + ' de Sul (2)' })
+    expect(badge).toHaveTextContent('2')
+    expect(screen.getAllByText('—')).toHaveLength(2)
+    await user.click(badge)
+    const modal = within(screen.getByRole('dialog', { name: 'Sul' }))
+    expect(modal.getByText('A')).toBeVisible()
+    expect(modal.getByText('B')).toBeVisible()
+    await user.keyboard('{Escape}')
+    const zero = screen.getByRole('button', { name: action + ' de Norte (0)' })
+    expect(zero).toHaveTextContent('0')
+    await user.click(zero)
+    expect(screen.getByRole('dialog')).toHaveTextContent('Nenhum registro encontrado.')
+    await user.keyboard('{Escape}')
+    expect(get).toHaveBeenCalledTimes(1)
+    for (const [name, status] of [
+      ['Sul', 'Desativar'],
+      ['Norte', 'Ativar'],
+    ]) {
+      await user.click(screen.getByTitle('Ações de ' + name))
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+        'Editar',
+        status,
+      ])
+      await user.keyboard('{Escape}')
+    }
+  },
+)

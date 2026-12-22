@@ -21,4 +21,6 @@ public interface PrinterRepository extends JpaRepository<PrinterEntity, Long> {
     List<PrinterEntity> findAllByActiveTrue();
 
     Page<PrinterEntity> findAllByOrderByNameAsc(Pageable pageable);
+    Page<PrinterEntity> findAllByActiveTrue(Pageable pageable);
+    Page<PrinterEntity> findAllByActiveFalse(Pageable pageable);
 }

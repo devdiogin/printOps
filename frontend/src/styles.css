@@ -490,6 +490,15 @@ td a:hover,
   font-weight: 500;
   color: var(--nav);
 }
+.count-badge {
+  min-width: 32px;
+  height: 26px;
+  background: var(--selected);
+  color: var(--primary);
+}
+.count-badge:hover {
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+}
 .badge i {
   width: 6px;
   height: 6px;
@@ -504,6 +513,7 @@ td a:hover,
   color: #4ade80;
 }
 .dark nav a.active,
+.dark .count-badge,
 .dark .more,
 .dark .tabs [aria-current] {
   color: #93c5fd;

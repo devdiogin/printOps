@@ -42,6 +42,20 @@ public class PrinterController {
         return ResponseEntity.ok(printerService.findAll(pageable));
     }
 
+    @GetMapping("/active")
+    @Operation(summary = "Listar impressoras ativas", description = "Retorna as impressoras ativas de forma paginada.")
+    @ApiResponse(responseCode = "200", description = "Impressoras listadas com sucesso")
+    public ResponseEntity<Page<PrinterResponseDto>> findAllByActiveTrue(@PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(printerService.findAllByActiveTrue(pageable));
+    }
+
+    @GetMapping("/inative")
+    @Operation(summary = "Listar impressoras inativas", description = "Retorna as impressoras inativas de forma paginada.")
+    @ApiResponse(responseCode = "200", description = "Impressoras listadas com sucesso")
+    public ResponseEntity<Page<PrinterResponseDto>> findAllByActiveFalse(@PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(printerService.findAllByActiveFalse(pageable));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Buscar impressora por ID", description = "Retorna a impressora correspondente ao ID informado.")
     @ApiResponse(responseCode = "200", description = "Impressora encontrada")

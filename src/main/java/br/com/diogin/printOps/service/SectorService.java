@@ -54,6 +54,18 @@ public class SectorService {
     }
 
     @Transactional(readOnly = true)
+    public Page<SectorResponseDto> findAllByActiveTrue(Pageable pageable) {
+        return sectorRepository.findAllByActiveTrue(pageable)
+                .map(sectorMapper::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SectorResponseDto> findAllByActiveFalse(Pageable pageable) {
+        return sectorRepository.findAllByActiveFalse(pageable)
+                .map(sectorMapper::toResponse);
+    }
+
+    @Transactional(readOnly = true)
     public SectorResponseDto findById(Long id) {
         SectorEntity sector = sectorRepository.findById(id)
                 .orElseThrow(() -> new SectorNotFoundException(SECTOR_NOT_FOUND));
@@ -101,4 +113,5 @@ public class SectorService {
                 .orElseThrow(() -> new SectorNotFoundException(SECTOR_NOT_FOUND));
         sector.setActive(false);
     }
+
 }

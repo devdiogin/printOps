@@ -42,6 +42,20 @@ public class SectorController {
         return ResponseEntity.ok(sectorService.findAll(pageable));
     }
 
+    @GetMapping("/active")
+    @Operation(summary = "Listar setores ativos", description = "Retorna os setores ativo de forma paginada.")
+    @ApiResponse(responseCode = "200", description = "Setores ativos listados com sucesso")
+    public ResponseEntity<Page<SectorResponseDto>> findAllByActiveTrue(@PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(sectorService.findAllByActiveTrue(pageable));
+    }
+
+    @GetMapping("/inative")
+    @Operation(summary = "Listar setores inativos", description = "Retorna os setores inativos de forma paginada.")
+    @ApiResponse(responseCode = "200", description = "Setores ativos listados com sucesso")
+    public ResponseEntity<Page<SectorResponseDto>> findAllByActiveFalse(@PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(sectorService.findAllByActiveFalse(pageable));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Buscar setor por ID", description = "Retorna o setor correspondente ao ID informado.")
     @ApiResponse(responseCode = "200", description = "Setor encontrado")

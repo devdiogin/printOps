@@ -5,11 +5,11 @@ export interface RecordBase {
   active: boolean
 }
 export interface Factory extends RecordBase {
-  sectors: RecordBase[]
+  sectors?: RecordBase[] | null
 }
 export interface Sector extends RecordBase {
   factoryName: string
-  printers: PrinterSummary[]
+  printers?: PrinterSummary[] | null
 }
 export interface PrinterSummary extends RecordBase {
   ip: string
