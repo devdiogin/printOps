@@ -5,7 +5,7 @@ import { sectorService } from '@/services/sectorService'
 import { factoryService } from '@/services/factoryService'
 import { countingService } from '@/services/countingService'
 import { ApiError } from '@/services/http'
-import { useFilters } from './filters'
+import { useCatalogFilters, useFilters } from './filters'
 import type { Collection, Printer, Sector, Counting } from '@/types/api'
 
 export function useFactories(enabled = true) {
@@ -31,25 +31,25 @@ function usePageRequest(sort: string) {
   return { page: page - 1, size, sort }
 }
 export function useSectors() {
-  const q = useFilters().read('q').trim()
+  const { mode, q, status } = useCatalogFilters('sectors')
   const params = usePageRequest('id,asc')
   return useQuery<Collection<Sector>>({
-    queryKey: ['sectors', q || params],
-    queryFn: () => (q ? sectorService.byName(q) : sectorService.page(params)),
+    queryKey: ['sectors', mode, q, status, params],
+    queryFn: () => {
+      if (status) return sectorService.byStatus(status, params)
+      return q ? sectorService.byName(q) : sectorService.page(params)
+    },
   })
 }
 export function usePrinters() {
-  const { read } = useFilters()
+  const { mode, q, brand, status } = useCatalogFilters('printers')
   const params = usePageRequest('id,asc')
-  const q = read('q').trim()
-  const mode = read('by')
-  const brand = read('brand')
   return useQuery<Collection<Printer>>({
-    queryKey: ['printers', mode, q, brand, params],
+    queryKey: ['printers', mode, q, brand, status, params],
     queryFn: () => {
-      if (mode === 'brand' && brand) return printerService.byManufacturer(brand, params)
-      if (q && mode !== 'brand')
-        return mode === 'ip' ? printerService.byIp(q) : printerService.byName(q)
+      if (status) return printerService.byStatus(status, params)
+      if (brand) return printerService.byManufacturer(brand, params)
+      if (q) return mode === 'ip' ? printerService.byIp(q) : printerService.byName(q)
       return printerService.page(params)
     },
   })

@@ -2,7 +2,7 @@ import { it, expect, vi } from 'vitest'
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { DataTable, Collect, Result } from '@/components/common'
 import { PrinterForm, FactoryForm } from '@/components/forms'
 import { countingService } from '@/services/countingService'
@@ -11,10 +11,13 @@ import { sectorService } from '@/services/sectorService'
 import { api, ApiError } from '@/services/http'
 import { Factories, Printers, Sectors } from '@/pages/catalog'
 import { printerService } from '@/services/printerService'
-function view(element: React.ReactNode) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+import type { Pageable } from '@/types/api'
+function view(element: React.ReactNode, path = '/') {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 120000 } },
+  })
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <QueryClientProvider client={client}>{element}</QueryClientProvider>
     </MemoryRouter>,
   )
@@ -85,6 +88,99 @@ const page = {
   totalElements: 23,
   last: false,
 }
+function CurrentSearch() {
+  return <output data-testid="search">{useLocation().search}</output>
+}
+const searchParams = () => new URLSearchParams(screen.getByTestId('search').textContent ?? '')
+
+it.each([
+  { Screen: Sectors, path: '/sector', labels: ['Todos', 'Ativos', 'Inativos'] },
+  { Screen: Printers, path: '/printer', labels: ['Todas', 'Ativas', 'Inativas'] },
+])(
+  '$path usa o status e a página da URL, separa o cache e limpa os filtros',
+  async ({ Screen, path, labels }) => {
+    const get = vi.spyOn(api, 'get').mockImplementation(async (url, config) => {
+      const { page: index, size } = config?.params as Pageable
+      if (url.endsWith('/inative')) {
+        return { data: { ...page, content: [], size, totalElements: 0, totalPages: 0, last: true } }
+      }
+      return { data: { ...page, size, number: index, last: index === 2, totalElements: 43 } }
+    })
+    const user = view(
+      <>
+        <Screen />
+        <CurrentSearch />
+      </>,
+      path + 's?by=status&status=active&page=2&size=20',
+    )
+    await screen.findByText('2 de 3')
+    const mode = screen.getByLabelText('Pesquisar por')
+    const status = screen.getByRole('combobox', { name: 'Status' })
+    expect(mode).toHaveValue('status')
+    expect(status).toHaveValue('active')
+    expect(
+      within(status)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(labels)
+    const request = (page: number, size = 20) => ({ params: { page, size, sort: 'id,asc' } })
+    expect(get).toHaveBeenLastCalledWith(path + '/active', request(1))
+    await user.click(screen.getByTitle('Próxima página'))
+    await screen.findByText('3 de 3')
+    expect(get).toHaveBeenLastCalledWith(path + '/active', request(2))
+    expect(searchParams().get('status')).toBe('active')
+    expect(searchParams().get('page')).toBe('3')
+    await user.selectOptions(status, 'inative')
+    await screen.findByText('Nenhum resultado para os filtros.')
+    expect(get).toHaveBeenLastCalledWith(path + '/inative', request(0))
+    expect(searchParams().get('status')).toBe('inative')
+    expect(searchParams().has('page')).toBe(false)
+    await user.selectOptions(status, 'active')
+    await screen.findByText('1 de 3')
+    expect(get).toHaveBeenLastCalledWith(path + '/active', request(0))
+    await user.selectOptions(status, '')
+    await screen.findByText('1 de 3')
+    expect(get).toHaveBeenLastCalledWith(path, request(0))
+    expect(searchParams().has('status')).toBe(false)
+    await user.selectOptions(status, 'inative')
+    expect(await screen.findByText('Nenhum resultado para os filtros.')).toBeVisible()
+    expect(get).toHaveBeenCalledTimes(5)
+    await user.click(screen.getByText('Limpar filtros'))
+    await screen.findByText('1 de 3')
+    expect(mode).toHaveValue('name')
+    expect(searchParams().toString()).toBe('')
+    expect(get).toHaveBeenLastCalledWith(path, request(0, 10))
+  },
+)
+it.each([
+  { Screen: Sectors, path: '/sector' },
+  { Screen: Printers, path: '/printer' },
+])(
+  '$path alterna entre pesquisas por nome e status sem reaproveitar parâmetros',
+  async ({ Screen, path }) => {
+    const get = vi
+      .spyOn(api, 'get')
+      .mockImplementation(async (url) => ({ data: url.includes('/name/') ? [] : page }))
+    const user = view(
+      <>
+        <Screen />
+        <CurrentSearch />
+      </>,
+      path + 's?q=TI',
+    )
+    await screen.findByText('Nenhum resultado para os filtros.')
+    expect(get).toHaveBeenCalledWith(path + '/name/TI')
+    const mode = screen.getByLabelText('Pesquisar por')
+    await user.selectOptions(mode, 'status')
+    expect(searchParams().has('q')).toBe(false)
+    await user.selectOptions(screen.getByLabelText('Status'), 'active')
+    expect(searchParams().get('by')).toBe('status')
+    expect(searchParams().get('status')).toBe('active')
+    await user.selectOptions(mode, 'name')
+    expect(searchParams().has('status')).toBe(false)
+    expect(screen.getByRole('textbox')).toHaveValue('')
+  },
+)
 it('solicita uma página por navegação e exibe total do Spring', async () => {
   const request = vi
     .spyOn(printerService, 'page')
@@ -98,6 +194,27 @@ it('solicita uma página por navegação e exibe total do Spring', async () => {
   await screen.findByText('2 de 3')
   expect(request).toHaveBeenLastCalledWith({ page: 1, size: 10, sort: 'id,asc' })
   expect(request).toHaveBeenCalledTimes(2)
+})
+it('remove o fabricante ao mudar para status e preserva a busca por fabricante', async () => {
+  const get = vi.spyOn(api, 'get').mockResolvedValue({ data: page })
+  const user = view(
+    <>
+      <Printers />
+      <CurrentSearch />
+    </>,
+    '/printers?by=brand&brand=HP',
+  )
+  await screen.findByText('23 registros')
+  expect(get).toHaveBeenCalledWith('/printer/manufacturer/HP', {
+    params: { page: 0, size: 10, sort: 'id,asc' },
+  })
+  await user.selectOptions(screen.getByLabelText('Pesquisar por'), 'status')
+  expect(searchParams().has('brand')).toBe(false)
+  expect(screen.getByLabelText('Status')).toHaveValue('')
+  await user.selectOptions(screen.getByLabelText('Status'), 'inative')
+  await user.selectOptions(screen.getByLabelText('Pesquisar por'), 'brand')
+  expect(screen.getByLabelText('Fabricante')).toHaveValue('')
+  expect(searchParams().has('status')).toBe(false)
 })
 it('delega a pesquisa de IP à API', async () => {
   vi.spyOn(printerService, 'page').mockResolvedValue({ ...page, content: [] })

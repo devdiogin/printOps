@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
+import type { CatalogStatus } from '@/types/api'
 export function useFilters() {
   const [params, setParams] = useSearchParams()
   const read = (name: string) => params.get(name) ?? ''
@@ -19,4 +20,17 @@ export function useFilters() {
   const size = [10, 20, 50].includes(Number(read('size'))) ? Number(read('size')) : 10
   const page = Math.min(2147483647, Math.max(1, Math.floor(Number(read('page')) || 1)))
   return { read, update, page, size, clear: () => setParams({}) }
+}
+
+export function useCatalogFilters(entity: 'printers' | 'sectors') {
+  const { read, update } = useFilters()
+  const by = read('by')
+  const mode =
+    by === 'status' || (entity === 'printers' && (by === 'ip' || by === 'brand')) ? by : 'name'
+  const value = read('status')
+  const status: CatalogStatus | '' =
+    mode === 'status' && (value === 'active' || value === 'inative') ? value : ''
+  const q = mode === 'name' || mode === 'ip' ? read('q').trim() : ''
+  const brand = mode === 'brand' ? read('brand') : ''
+  return { mode, status, q, brand, update }
 }

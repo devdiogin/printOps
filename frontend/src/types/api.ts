@@ -53,3 +53,4 @@ export interface ResponseError {
 }
 export type PageInfo = Omit<Page<unknown>, 'content'>
 export type Collection<T> = T[] | Page<T>
+export type CatalogStatus = 'active' | 'inative'

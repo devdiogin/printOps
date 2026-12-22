@@ -1,9 +1,11 @@
-import type { Sector, Page, Pageable } from '@/types/api'
+import type { CatalogStatus, Sector, Page, Pageable } from '@/types/api'
 import type { SectorInput } from '@/schemas/forms'
 import { api, get, segment, list, toggle } from './http'
 const path = '/sector'
 export const sectorService = {
   page: (params: Pageable) => get<Page<Sector>>(path, params),
+  byStatus: (status: CatalogStatus, params: Pageable) =>
+    get<Page<Sector>>(path + '/' + status, params),
   byId: (id: number) => get<Sector>(path + '/' + segment(id)),
   byName: (name: string) => list<Sector>(path + '/name/' + segment(name)),
 

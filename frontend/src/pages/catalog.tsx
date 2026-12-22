@@ -7,7 +7,7 @@ import { Dropdown, Item, ConfirmDialog, Modal } from '@/components/ui/overlays'
 import { FactoryForm, SectorForm, PrinterForm } from '@/components/forms'
 import { manufacturers } from '@/types/api'
 import { useFactorySearch, useSectors, usePrinters, useOperation } from '@/hooks/data'
-import { useFilters } from '@/hooks/filters'
+import { useCatalogFilters, useFilters } from '@/hooks/filters'
 import { factoryService } from '@/services/factoryService'
 import { sectorService } from '@/services/sectorService'
 import { printerService } from '@/services/printerService'
@@ -77,7 +77,7 @@ function Catalog<T extends RecordBase>({
       <section className="panel">
         <div className="filters">
           {filters ?? <SearchInput />}
-          {['q', 'by', 'brand'].some(read) && (
+          {['q', 'by', 'brand', 'status'].some(read) && (
             <Button variant="ghost" onClick={clear}>
               Limpar filtros
             </Button>
@@ -98,7 +98,7 @@ function Catalog<T extends RecordBase>({
                 headers={[...columns, 'Status', 'Ações']}
                 page={Array.isArray(data) ? undefined : data}
                 empty={
-                  read('q') || read('brand')
+                  read('q') || read('brand') || read('status')
                     ? 'Nenhum resultado para os filtros.'
                     : 'Nenhum registro cadastrado.'
                 }
@@ -194,6 +194,7 @@ export function Sectors() {
       description="Gerencie os setores de cada fábrica."
       columns={['Nome', 'Fábrica', 'Impressoras']}
       query={useSectors()}
+      filters={<CatalogSearch entity="sectors" />}
       cells={(s) => [s.name, s.factoryName]}
       form={SectorForm}
       related={(s) => s.printers}
@@ -202,25 +203,35 @@ export function Sectors() {
     />
   )
 }
-export function Printers() {
-  const { read, update } = useFilters()
-  const { search } = useLocation()
-  const mode = read('by') || 'name'
-  const filters = (
+function CatalogSearch({ entity }: { entity: 'printers' | 'sectors' }) {
+  const { mode, status, brand, update } = useCatalogFilters(entity)
+  const printers = entity === 'printers'
+  return (
     <>
       <select
         aria-label="Pesquisar por"
         value={mode}
-        onChange={(e) => update({ by: e.target.value, q: '', brand: '' })}
+        onChange={(e) => update({ by: e.target.value, q: '', brand: '', status: '' })}
       >
         <option value="name">Nome</option>
-        <option value="ip">Endereço IP</option>
-        <option value="brand">Fabricante</option>
+        {printers && <option value="ip">Endereço IP</option>}
+        {printers && <option value="brand">Fabricante</option>}
+        <option value="status">Status</option>
       </select>
-      {mode === 'brand' ? (
+      {mode === 'status' ? (
+        <select
+          aria-label="Status"
+          value={status}
+          onChange={(e) => update({ status: e.target.value })}
+        >
+          <option value="">{printers ? 'Todas' : 'Todos'}</option>
+          <option value="active">{printers ? 'Ativas' : 'Ativos'}</option>
+          <option value="inative">{printers ? 'Inativas' : 'Inativos'}</option>
+        </select>
+      ) : mode === 'brand' ? (
         <select
           aria-label="Fabricante"
-          value={read('brand')}
+          value={brand}
           onChange={(e) => update({ brand: e.target.value })}
         >
           <option value="">Todos os fabricantes</option>
@@ -236,6 +247,9 @@ export function Printers() {
       )}
     </>
   )
+}
+export function Printers() {
+  const { search } = useLocation()
   return (
     <Catalog<Printer>
       title="Impressoras"
@@ -243,7 +257,7 @@ export function Printers() {
       description="Gerencie os equipamentos cadastrados."
       columns={['Impressora', 'Fabricante', 'Endereço IP', 'Setor', 'Número de série']}
       query={usePrinters()}
-      filters={filters}
+      filters={<CatalogSearch entity="printers" />}
       cells={(p) => [
         <Link state={{ search }} to={'/printers/' + p.id}>
           {p.name}
