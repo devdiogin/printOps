@@ -45,6 +45,9 @@ public class PrinterEntity {
     @OneToMany(mappedBy = "printer")
     private List<CountingEntity> countings;
 
+    @OneToMany(mappedBy = "printer")
+    private List<OccurrenceEntity> occurrences;
+
     @Column(nullable = false)
     private Boolean active = true;
 

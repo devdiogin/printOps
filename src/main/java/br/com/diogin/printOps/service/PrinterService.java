@@ -2,6 +2,7 @@ package br.com.diogin.printOps.service;
 
 import br.com.diogin.printOps.dto.PrinterRequestDto;
 import br.com.diogin.printOps.dto.PrinterResponseDto;
+import br.com.diogin.printOps.entity.Manufacturer;
 import br.com.diogin.printOps.entity.PrinterEntity;
 import br.com.diogin.printOps.entity.SectorEntity;
 import br.com.diogin.printOps.exception.PrinterDuplicateException;
@@ -104,7 +105,17 @@ public class PrinterService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PrinterResponseDto> findByManufacturer(String manufacturer, Pageable pageable) {
+    public List<PrinterResponseDto> findBySector(String sector) {
+        List<PrinterEntity> printers = printerRepository.findBySectorContainingIgnoreCase(sector);
+        if (printers.isEmpty()) {
+            throw new PrinterNotFoundException(PRINTER_NOT_FOUND);
+        }
+
+        return printerMapper.toResponseList(printers);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PrinterResponseDto> findByManufacturer(Manufacturer manufacturer, Pageable pageable) {
         return printerRepository.findByManufacturerContainingIgnoreCase(manufacturer, pageable)
                 .map(printerMapper::toResponse);
     }

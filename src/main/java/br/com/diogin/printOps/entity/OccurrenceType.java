@@ -1,6 +1,6 @@
 package br.com.diogin.printOps.entity;
 
-public enum OccurenceType {
+public enum OccurrenceType {
     PAPER_JAM,            // atolamento de papel
     PAPER_FEED_FAILURE,   // falha na alimentação/tração
     PRINT_QUALITY,        // manchas, falhas, impressão fraca

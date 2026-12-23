@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
-public class OccurenceEntity {
+public class OccurrenceEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,11 +26,14 @@ public class OccurenceEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "occurence_type", nullable = false, length = 40)
-    private OccurenceType occurenceType;
+    private OccurrenceType occurrenceType;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "occurence_status", nullable = false, length = 40)
-    private OccurenceStatus occurenceStatus;
+    private OccurrenceStatus occurrenceStatus = OccurrenceStatus.OPEN;
+
+    @Column(length = 250)
+    private String observation;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

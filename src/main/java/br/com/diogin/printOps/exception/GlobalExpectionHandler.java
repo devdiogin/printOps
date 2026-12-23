@@ -105,4 +105,24 @@ public class GlobalExpectionHandler {
         );
         return ResponseEntity.status(HttpStatus.REQUEST_TIMEOUT).body(response);
     }
+
+    @ExceptionHandler(OccurrenceNotFoundException.class)
+    public ResponseEntity<ResponseError> handleOccurrenceNotFound(OccurrenceNotFoundException e) {
+        var response = new ResponseError(
+                LocalDateTime.now(Clock.systemDefaultZone()),
+                HttpStatus.NOT_FOUND,
+                e.getMessage()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(OccurrenceCancelledException.class)
+    public ResponseEntity<ResponseError> handleOccurrenceCancelled(OccurrenceCancelledException e) {
+        var response = new ResponseError(
+                LocalDateTime.now(Clock.systemDefaultZone()),
+                HttpStatus.CONFLICT,
+                e.getMessage()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
 }

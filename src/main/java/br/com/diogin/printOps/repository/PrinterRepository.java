@@ -1,5 +1,6 @@
 package br.com.diogin.printOps.repository;
 
+import br.com.diogin.printOps.entity.Manufacturer;
 import br.com.diogin.printOps.entity.PrinterEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,7 +17,8 @@ public interface PrinterRepository extends JpaRepository<PrinterEntity, Long> {
 
     List<PrinterEntity> findByNameContainingIgnoreCase(String name);
     List<PrinterEntity> findByIpContainingIgnoreCase(String ip);
-    Page<PrinterEntity> findByManufacturerContainingIgnoreCase(String manufacturer, Pageable pageable);
+    Page<PrinterEntity> findByManufacturerContainingIgnoreCase(Manufacturer manufacturer, Pageable pageable);
+    List<PrinterEntity> findBySectorContainingIgnoreCase(String sector);
 
     List<PrinterEntity> findAllByActiveTrue();
 
