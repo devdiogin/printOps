@@ -1,4 +1,4 @@
-import type { CatalogStatus, Printer, Page, Pageable } from '@/types/api'
+import type { CatalogStatus, Manufacturer, Printer, Page, Pageable } from '@/types/api'
 import type { PrinterInput } from '@/schemas/forms'
 import { api, get, segment, list, toggle } from './http'
 const path = '/printer'
@@ -9,7 +9,7 @@ export const printerService = {
   byId: (id: number) => get<Printer>(path + '/' + segment(id)),
   byName: (name: string) => list<Printer>(path + '/name/' + segment(name)),
   byIp: (ip: string) => list<Printer>(path + '/ip/' + segment(ip)),
-  byManufacturer: (manufacturer: string, params: Pageable) =>
+  byManufacturer: (manufacturer: Manufacturer, params: Pageable) =>
     get<Page<Printer>>(path + '/manufacturer/' + segment(manufacturer), params),
   save: async (input: PrinterInput, id?: number) =>
     id === undefined

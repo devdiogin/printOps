@@ -81,6 +81,15 @@ public class OccurrenceService {
     }
 
     @Transactional
+    public OccurrenceResponseDto update(Long id) {
+        OccurrenceEntity occurrence = occurrenceRepository.findById(id)
+                .orElseThrow(() -> new OccurrenceNotFoundException(OCCURRENCE_NOT_FOUND));
+        occurrence.setOccurrenceStatus(OccurrenceStatus.RESOLVED);
+
+        return occurrenceMapper.toResponse(occurrence);
+    }
+
+    @Transactional
     public void delete(Long id) {
         OccurrenceEntity occurrence = occurrenceRepository.findById(id)
                 .orElseThrow(() -> new OccurrenceNotFoundException(OCCURRENCE_NOT_FOUND));
@@ -91,4 +100,6 @@ public class OccurrenceService {
 
         occurrence.setOccurrenceStatus(OccurrenceStatus.CANCELED);
     }
+
+
 }

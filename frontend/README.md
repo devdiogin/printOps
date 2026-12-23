@@ -23,8 +23,9 @@ O Spring Boot é a fonte dos dados, regras e resultados. O React controla a inte
 | Rota | Disponível hoje | Depende do backend |
 | --- | --- | --- |
 | `/` | Últimos registros ordenados pelo servidor, atualização e coleta manual. | Indicadores, evolução, ranking e consumo por setor. |
-| `/printers` | Cadastro, edição, ativação, desativação, busca por nome ou IP e listagem paginada. | Correção da pesquisa por fabricante e filtros combinados. |
-| `/printers/:id` | Cadastro e histórico recebido no DTO, na ordem original. | Fábrica, última leitura válida, indicadores e série individual. |
+| `/printers` | Cadastro, edição, ativação, desativação, busca por nome, IP, status ou fabricante e listagem paginada. | Filtros combinados. |
+| `/printers/:id` | Dados de cadastro, fábrica, último registro por `collectedAt` e histórico na ordem recebida. | Indicadores e série individual. |
+| `/occurrences` | Registro, listagem, resolução de ocorrências abertas, cancelamento e filtros por impressora, tipo, status ou data de criação. | Correções das consultas por impressora e por data e persistência da observação. |
 | `/countings` | Histórico paginado, consulta por data e coleta manual com confirmação. | Fechamento, período personalizado e correção da busca por impressora e data. |
 | `/reports` | Seleção de tipo e estrutura da prévia. | Resultados, filtros e downloads de relatórios. |
 | `/factories`, `/sectors` | Pesquisa, cadastro, edição, ativação, desativação e consulta dos vínculos pelo badge de quantidade. | Filtros combinados e identificação da fábrica por ID no setor. |
@@ -35,7 +36,8 @@ As opções sem contrato permanecem indisponíveis. As telas não chamam rotas s
 
 - O TanStack Query mantém dados em memória, com validade de dois minutos e invalidação após gravação. Apenas o tema e a expansão da barra lateral são persistidos localmente.
 - Listagens paginadas usam a página solicitada e os metadados de `Page<T>` do Spring. A URL da interface começa em 1, a API em 0. Listas simples aparecem integralmente. A aplicação não percorre todas as páginas.
-- A pesquisa aguarda 400 ms. Nome e IP usam chamadas próprias. O filtro de fabricante e a consulta por nome da impressora com data usam rotas existentes que retornaram HTTP 500 no ambiente local. A interface informa a falha. A pesquisa de fábrica por nome recebe um único objeto e pode falhar com mais de uma correspondência.
+- A pesquisa aguarda 400 ms. Nome e IP usam chamadas próprias. A busca por fabricante envia o enum no caminho e mantém a paginação do Spring. A consulta de contagens por nome da impressora com data retornou HTTP 500 no ambiente local. A interface informa a falha. A pesquisa de fábrica por nome recebe um único objeto e pode falhar com mais de uma correspondência.
+- Em Ocorrências, o contrato por data prevê uma lista simples. As demais pesquisas são paginadas. No ambiente verificado, os filtros por impressora e por data retornaram HTTP 500. O formulário oferece a primeira página de impressoras e a pesquisa por nome no servidor. O DTO permite observação de até 250 caracteres, mas o mapper atual ignora esse valor. Consulte [as pendências da API](BACKEND_REQUIREMENTS.md) antes da implantação.
 - O cadastro de impressora usa os setores da fábrica selecionada. Na edição, a API exige o DTO com setor e o mapper ignora sua alteração. O formulário procura o vínculo explícito pelo ID da impressora entre os setores retornados pela busca de nome. Sem vínculo único o salvamento fica bloqueado. A comunidade deve ser digitada novamente.
 - O POST de coleta não recebe corpo e não tem retentativa automática. O timeout do cliente é de cinco minutos. Após um timeout, confira os registros antes de tentar novamente. O agendamento Java é diário às 12h em America/Sao_Paulo.
 - `reportService.ts` recebe um caminho relativo à API e solicita um Blob no tipo MIME do formato escolhido. O botão só é habilitado quando a integração fornece um caminho para aquele formato. Não há URL de relatório configurada. Para integrar o contrato definitivo, conecte a resposta de prévia aos botões e renderize diretamente os campos e totais recebidos. Aplique a mesma regra às séries do Recharts.

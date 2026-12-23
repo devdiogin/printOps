@@ -82,30 +82,71 @@ it('consulta histórico por data e renderiza valores nulos como traços', async 
   )
   expect(screen.getAllByText('—')).toHaveLength(2)
 })
-it('apresenta o histórico do DTO na ordem recebida sem derivar o último contador', async () => {
-  const get = vi
-    .spyOn(printerService, 'byId')
-    .mockResolvedValue({
-      id: 1,
-      name: 'TI',
-      ip: '10.0.0.1',
-      manufacturer: 'HP',
-      mac: 'AA:BB:CC:DD:EE:FF',
-      serialNumber: '123',
-      active: true,
-      sectorName: 'Operação',
-      countings: [reading, { ...reading, id: 2, referenceDate: '2026-12-01', totalCounter: 13579 }],
-    })
+const printer = {
+  id: 1,
+  name: 'TI',
+  ip: '10.0.0.1',
+  manufacturer: 'HP',
+  mac: 'AA:BB:CC:DD:EE:FF',
+  serialNumber: '123',
+  active: true,
+  sectorName: 'Operação',
+  factoryName: 'Sul',
+} as const
+function viewDetail() {
   view(
     <Routes>
       <Route path="/printers/:id" element={<Detail />} />
     </Routes>,
     '/printers/1',
   )
+}
+it('exibe fábrica e contador zero da leitura mais recente, preservando a ordem e a precisão do DTO', async () => {
+  const send = vi.fn()
+  api.defaults.adapter = send
+  const get = vi.spyOn(printerService, 'byId').mockResolvedValue({
+    ...printer,
+    countings: [
+      reading,
+      { ...reading, id: 2, collectedAt: '2026-11-03T07:08:01.123456', totalCounter: 0 },
+      {
+        ...reading,
+        id: 3,
+        collectedAt: '2026-11-03T07:08:01.123455',
+        referenceDate: '2026-12-01',
+        totalCounter: 13579,
+      },
+    ],
+  })
+  viewDetail()
   await screen.findByText('13.579')
   expect(get).toHaveBeenCalledExactlyOnceWith(1)
+  expect(send).not.toHaveBeenCalled()
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('12.345')
-  expect(screen.getByText('Último contador').nextElementSibling).toHaveTextContent('Indisponível')
+  expect(screen.getByText('Fábrica').nextElementSibling).toHaveTextContent('Sul')
+  expect(screen.getByText('Último contador').nextElementSibling).toHaveTextContent(/^0$/)
+  expect(screen.getByText('Última leitura').nextElementSibling).toHaveTextContent(
+    '03/11/2026 07:08',
+  )
+})
+it.each([{ countings: null }, { countings: undefined }, { countings: [] }])(
+  'indica ausência de leitura para $countings',
+  async ({ countings }) => {
+    vi.spyOn(printerService, 'byId').mockResolvedValue({ ...printer, countings })
+    viewDetail()
+    expect(await screen.findAllByText('Sem leitura')).toHaveLength(2)
+  },
+)
+it('não substitui um contador nulo pelo de outra leitura', async () => {
+  vi.spyOn(printerService, 'byId').mockResolvedValue({
+    ...printer,
+    countings: [{ ...reading, collectedAt: '2026-12-12T09:35:00', totalCounter: null }, reading],
+  })
+  viewDetail()
+  expect((await screen.findByText('Último contador')).nextElementSibling).toHaveTextContent('—')
+  expect(screen.getByText('Última leitura').nextElementSibling).toHaveTextContent(
+    '12/12/2026 09:35',
+  )
 })
 it('valida o formato dos campos enviados à API', () => {
   expect(factorySchema.safeParse({ name: ' ' }).success).toBe(false)

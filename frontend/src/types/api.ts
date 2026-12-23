@@ -1,4 +1,27 @@
 export const manufacturers = ['CANON', 'SAMSUNG', 'HP', 'EPSON', 'BROTHER', 'RICOH'] as const
+export type Manufacturer = (typeof manufacturers)[number]
+export const occurrenceTypes = [
+  'PAPER_JAM',
+  'PAPER_FEED_FAILURE',
+  'PRINT_QUALITY',
+  'TONER_OR_DRUM_FAULT',
+  'NETWORK_CONNECTION',
+  'HARDWARE_FAILURE',
+  'FIRMWARE_ERROR',
+  'OTHER',
+] as const
+export const occurrenceStatuses = ['OPEN', 'RESOLVED', 'CANCELED'] as const
+export type OccurrenceType = (typeof occurrenceTypes)[number]
+export type OccurrenceStatus = (typeof occurrenceStatuses)[number]
+export interface OccurrenceSummary {
+  id: number
+  occurrenceType: OccurrenceType
+  occurrenceStatus: OccurrenceStatus
+  observation: string | null
+}
+export interface Occurrence extends OccurrenceSummary {
+  printerName: string
+}
 export interface RecordBase {
   id: number
   name: string
@@ -14,13 +37,15 @@ export interface Sector extends RecordBase {
 export interface PrinterSummary extends RecordBase {
   ip: string
   serialNumber: string
-  manufacturer: (typeof manufacturers)[number]
+  manufacturer: Manufacturer
   sector: RecordBase
 }
 export interface Printer extends Omit<PrinterSummary, 'sector'> {
   mac: string
   sectorName: string
-  countings: Reading[] | null
+  factoryName?: string | null
+  countings?: Reading[] | null
+  occurrences?: OccurrenceSummary[] | null
 }
 export interface Reading {
   id: number

@@ -116,7 +116,7 @@ public class PrinterService {
 
     @Transactional(readOnly = true)
     public Page<PrinterResponseDto> findByManufacturer(Manufacturer manufacturer, Pageable pageable) {
-        return printerRepository.findByManufacturerContainingIgnoreCase(manufacturer, pageable)
+        return printerRepository.findByManufacturer(manufacturer, pageable)
                 .map(printerMapper::toResponse);
     }
 

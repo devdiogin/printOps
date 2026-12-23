@@ -87,7 +87,7 @@ function Catalog<T extends RecordBase>({
           query={query}
           unavailable={
             read('by') === 'brand' && read('brand')
-              ? 'Pesquisa por fabricante indisponível no servidor. Limpe os filtros para consultar as impressoras.'
+              ? 'O servidor não conseguiu consultar o fabricante selecionado. Tente novamente ou limpe os filtros.'
               : undefined
           }
         >
@@ -231,12 +231,14 @@ function CatalogSearch({ entity }: { entity: 'printers' | 'sectors' }) {
       ) : mode === 'brand' ? (
         <select
           aria-label="Fabricante"
-          value={brand}
+          value={brand ?? ''}
           onChange={(e) => update({ brand: e.target.value })}
         >
           <option value="">Todos os fabricantes</option>
           {manufacturers.map((m) => (
-            <option key={m}>{m}</option>
+            <option key={m} value={m}>
+              {m}
+            </option>
           ))}
         </select>
       ) : (

@@ -20,7 +20,7 @@ import { Field, Result } from './common'
 import { Button } from './ui/button'
 import { Modal } from './ui/overlays'
 type FormProps<T> = { record?: T; close: () => void }
-function FormModal({
+export function FormModal({
   title,
   busy,
   close,

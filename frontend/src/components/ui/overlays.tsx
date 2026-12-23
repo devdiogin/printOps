@@ -48,7 +48,14 @@ export function ConfirmDialog({
   busy,
   confirm,
   danger,
-}: ModalProps & { confirm: () => void; danger?: boolean }) {
+  confirmLabel = title,
+  confirmClassName,
+}: ModalProps & {
+  confirm: () => void
+  danger?: boolean
+  confirmLabel?: string
+  confirmClassName?: string
+}) {
   return (
     <Alert.Root
       open
@@ -67,9 +74,14 @@ export function ConfirmDialog({
                 Cancelar
               </Button>
             </Alert.Cancel>
-            <Button variant={danger ? 'destructive' : 'default'} disabled={busy} onClick={confirm}>
+            <Button
+              variant={danger ? 'destructive' : 'default'}
+              className={confirmClassName}
+              disabled={busy}
+              onClick={confirm}
+            >
               {busy && <LoaderCircle className="animate-spin" />}
-              {title}
+              {confirmLabel}
             </Button>
           </div>
         </Alert.Content>

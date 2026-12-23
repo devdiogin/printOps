@@ -1,9 +1,10 @@
 import { Suspense, useEffect, useState } from 'react'
-import { NavLink, Link, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Link, Outlet, matchPath, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
   Printer,
   ClipboardList,
+  CircleAlert,
   ChartNoAxesCombined,
   Building2,
   Layers,
@@ -18,16 +19,21 @@ import {
 } from 'lucide-react'
 import { Toaster } from 'sonner'
 import { Dialog } from 'radix-ui'
+import { occurrencesPath } from '@/routes'
 import { Button } from './ui/button'
 import { Dropdown, Item } from './ui/overlays'
-const links = [
+const general = [
   ['/', 'Visão geral', LayoutDashboard],
   ['/printers', 'Impressoras', Printer],
   ['/countings', 'Contagens', ClipboardList],
+  [occurrencesPath, 'Ocorrências', CircleAlert],
   ['/reports', 'Relatórios', ChartNoAxesCombined],
+] as const
+const registrations = [
   ['/factories', 'Fábricas', Building2],
   ['/sectors', 'Setores', Layers],
 ] as const
+const links = [...general, ...registrations]
 const themes = [
   ['light', 'Claro', Sun],
   ['dark', 'Escuro', Moon],
@@ -91,10 +97,10 @@ function AppSidebar({ close }: { close?: () => void }) {
         )}
       </div>
       <nav>
-        {['Geral', 'Cadastros'].map((title, i) => (
+        {Object.entries({ Geral: general, Cadastros: registrations }).map(([title, items]) => (
           <section key={title}>
             <h3>{title}</h3>
-            {links.slice(i ? 4 : 0, i ? 6 : 4).map(([path, label, Icon]) => (
+            {items.map(([path, label, Icon]) => (
               <NavLink key={path} title={label} to={path} onClick={close}>
                 <Icon />
                 <span>{label}</span>
@@ -116,10 +122,8 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState(localStorage.getItem('collapsed') === 'true')
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
-  const current = links.find(
-    ([path]) => pathname === path || (path === '/printers' && pathname.startsWith('/printers/')),
-  )
-  const detail = current && pathname !== current[0]
+  const current = links.find(([path]) => matchPath(path, pathname))
+  const detail = matchPath('/printers/:id', pathname)
   const title = detail ? 'Detalhes da impressora' : (current?.[1] ?? 'Página não encontrada')
   useEffect(() => {
     document.title = title + ' · PrintOps'
@@ -160,7 +164,9 @@ export default function Layout() {
               <Link to="/printers">Impressoras</Link>
             ) : (
               <span>
-                {pathname === '/factories' || pathname === '/sectors' ? 'Cadastros' : 'Geral'}
+                {current?.[0] === '/factories' || current?.[0] === '/sectors'
+                  ? 'Cadastros'
+                  : 'Geral'}
               </span>
             )}
             <ChevronRight />

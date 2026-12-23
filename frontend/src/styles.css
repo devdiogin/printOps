@@ -66,6 +66,7 @@
     outline-offset: 2px;
   }
   input,
+  textarea,
   select {
     height: 36px;
     border: 1px solid var(--border);
@@ -76,6 +77,11 @@
     min-width: 0;
     background: var(--card);
     color: var(--fg);
+  }
+  textarea {
+    height: auto;
+    padding-block: 8px;
+    resize: vertical;
   }
   select {
     padding-right: 6px;
@@ -490,6 +496,21 @@ td a:hover,
   font-weight: 500;
   color: var(--nav);
 }
+.open-issue {
+  background: #fef9c3;
+  color: #854d0e;
+}
+.dark .open-issue {
+  background: #422006;
+  color: #fde047;
+}
+.canceled-issue {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: #b91c1c;
+}
+.dark .canceled-issue {
+  color: #fca5a5;
+}
 .count-badge {
   min-width: 32px;
   height: 26px;
@@ -582,6 +603,7 @@ td a:hover,
   min-width: 0;
 }
 .field input,
+.field textarea,
 .field select {
   font-weight: 400;
 }

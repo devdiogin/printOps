@@ -313,3 +313,41 @@ it.each(['Fábricas', 'Setores'])(
     }
   },
 )
+
+it('normaliza fabricante da URL, mantém a paginação e diferencia falha de página vazia', async () => {
+  const get = vi
+    .spyOn(api, 'get')
+    .mockResolvedValueOnce({ data: page })
+    .mockResolvedValueOnce({ data: { ...page, number: 1 } })
+    .mockResolvedValueOnce({ data: { ...page, content: [], totalPages: 0 } })
+    .mockRejectedValueOnce(new ApiError('Erro interno', 500))
+  const user = view(
+    <>
+      <Printers />
+      <CurrentSearch />
+    </>,
+    '/printers?by=brand&brand=hp',
+  )
+  await user.click(await screen.findByTitle('Próxima página'))
+  await screen.findByText('2 de 3')
+  expect(get).toHaveBeenLastCalledWith('/printer/manufacturer/HP', {
+    params: { page: 1, size: 10, sort: 'id,asc' },
+  })
+  await user.selectOptions(screen.getByLabelText('Fabricante'), 'RICOH')
+  await screen.findByText('Nenhum resultado para os filtros.')
+  expect(searchParams().has('page')).toBe(false)
+  expect(get).toHaveBeenLastCalledWith('/printer/manufacturer/RICOH', {
+    params: { page: 0, size: 10, sort: 'id,asc' },
+  })
+  await user.selectOptions(screen.getByLabelText('Fabricante'), 'CANON')
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'O servidor não conseguiu consultar o fabricante',
+  )
+  expect(screen.queryByText('Nenhum resultado para os filtros.')).toBeNull()
+})
+it('não envia fabricante desconhecido da URL para a API', async () => {
+  const get = vi.spyOn(api, 'get')
+  view(<Printers />, '/printers?by=brand&brand=unknown')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Fabricante inválido')
+  expect(get).not.toHaveBeenCalled()
+})

@@ -26,7 +26,7 @@ export function useFactorySearch() {
     },
   })
 }
-function usePageRequest(sort: string) {
+export function usePageRequest(sort: string) {
   const { page, size } = useFilters()
   return { page: page - 1, size, sort }
 }
@@ -42,12 +42,14 @@ export function useSectors() {
   })
 }
 export function usePrinters() {
-  const { mode, q, brand, status } = useCatalogFilters('printers')
+  const { mode, q, brand, invalidBrand, status } = useCatalogFilters('printers')
   const params = usePageRequest('id,asc')
   return useQuery<Collection<Printer>>({
-    queryKey: ['printers', mode, q, brand, status, params],
+    queryKey: ['printers', mode, q, brand, invalidBrand, status, params],
     queryFn: () => {
       if (status) return printerService.byStatus(status, params)
+      if (invalidBrand)
+        throw new ApiError('Fabricante inválido. Selecione um fabricante da lista.', 400)
       if (brand) return printerService.byManufacturer(brand, params)
       if (q) return mode === 'ip' ? printerService.byIp(q) : printerService.byName(q)
       return printerService.page(params)

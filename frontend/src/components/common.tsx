@@ -155,7 +155,7 @@ export function SearchInput({ placeholder = 'Pesquisar por nome' }: { placeholde
   return <SearchBox value={initial} placeholder={placeholder} change={(q) => update({ q }, true)} />
 }
 
-function SearchBox({
+export function SearchBox({
   value,
   placeholder,
   change,
@@ -182,7 +182,7 @@ function SearchBox({
         onChange={(e) => setText(e.target.value)}
       />
       {text && (
-        <button title="Limpar pesquisa" onClick={() => setText('')}>
+        <button type="button" title="Limpar pesquisa" onClick={() => setText('')}>
           <X />
         </button>
       )}

@@ -76,6 +76,15 @@ public class OccurrenceController {
         return ResponseEntity.ok(occurrenceService.findByCreatedAt(createdAt));
     }
 
+    @PatchMapping("/{id}/resolved")
+    @Operation(summary = "Atualizar status da ocorrência", description = "Atualiza o status da ocorrência existente")
+    @ApiResponse(responseCode = "200", description = "Ocorrência atualizada com sucesso")
+    @ApiResponse(responseCode = "400", description = "Dados inválidos", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Ocorrência não encontrada", content = @Content)
+    public ResponseEntity<OccurrenceResponseDto> update(@PathVariable Long id) {
+        return ResponseEntity.ok(occurrenceService.update(id));
+    }
+
     @DeleteMapping("/{id}/cancelled")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Cancelar ocorrência", description = "Cancela a ocorrência informada.")

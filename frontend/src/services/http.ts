@@ -11,6 +11,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly businessError = false,
   ) {
     super(message)
   }
@@ -38,7 +39,7 @@ api.interceptors.response.use(
       detail.length < 400 &&
       !/exception|stacktrace|\n|java\.|sql/i.test(detail)
     )
-      throw new ApiError(detail.replace(/^\[|\]$/g, ''), status)
+      throw new ApiError(detail.replace(/^\[|\]$/g, ''), status, true)
     throw new ApiError(
       messages[status] ??
         (status
