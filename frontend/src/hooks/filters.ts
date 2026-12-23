@@ -26,13 +26,18 @@ export function useCatalogFilters(entity: 'printers' | 'sectors') {
   const { read, update } = useFilters()
   const by = read('by')
   const mode =
-    by === 'status' || (entity === 'printers' && (by === 'ip' || by === 'brand')) ? by : 'name'
+    by === 'status' ||
+    by === 'factory' ||
+    (entity === 'printers' && (by === 'ip' || by === 'brand'))
+      ? by
+      : 'name'
   const value = read('status')
   const status: CatalogStatus | '' =
     mode === 'status' && (value === 'active' || value === 'inative') ? value : ''
   const q = mode === 'name' || mode === 'ip' ? read('q').trim() : ''
+  const factory = mode === 'factory' ? read('factory') : ''
   const rawBrand = mode === 'brand' ? read('brand').trim().toUpperCase() : ''
   const brand = manufacturers.find((item) => item === rawBrand)
   const invalidBrand = Boolean(rawBrand && !brand)
-  return { mode, status, q, brand, invalidBrand, update }
+  return { mode, status, q, factory, brand, invalidBrand, update }
 }

@@ -10,6 +10,7 @@ A API Java local atende na porta 8080, sem context path. O prefixo `/api` perten
 | --- | --- | --- |
 | `GET /factory`, `GET /factory/name/{name}` | Lista ou um objeto na pesquisa, com `sectors` | Busca parcial pode encontrar mais de um objeto. |
 | `GET /sector`, `GET /sector/name/{name}` | Página ou lista na pesquisa, com `factoryName` e `printers` | Sem `factoryId`. |
+| `GET /printer/factory/{factoryName}`, `GET /sector/factory/{factory}` | Página de impressoras ou setores com `page`, `size` e `sort`. Nome da fábrica no caminho. | Ambas retornaram HTTP 200. Os repositórios pesquisam por parte do nome da fábrica, sem distinguir maiúsculas e minúsculas. Podem incluir fábricas com nomes que contenham o selecionado. |
 | `GET /printer`, `GET /printer/{id}`, pesquisas por nome ou IP | Página, objeto ou lista. Inclui `sectorName`, `factoryName`, `countings` e `occurrences` | Sem IDs de localização ou consumo. As contagens são uma lista completa sem ordem declarada. |
 | `GET /occurrence`, `/occurrence/printer/{printer}`, `/occurrence/occurrenceType/{occurrenceType}`, `/occurrence/occurrenceStatus/{occurrenceStatus}` | Página de `OccurrenceResponseDto` com nome da impressora, tipo, status, ID e observação | Um filtro por consulta. Sem ID da impressora ou data de criação na resposta. |
 | `GET /occurrence/createdAt/{createdAt}` | Lista simples por data ISO. A ausência de resultados gera 404 com `ResponseError` | Um 404 genérico de rota não significa lista vazia. |

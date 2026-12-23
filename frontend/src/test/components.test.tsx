@@ -351,3 +351,204 @@ it('não envia fabricante desconhecido da URL para a API', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Fabricante inválido')
   expect(get).not.toHaveBeenCalled()
 })
+
+const factoryName = 'Água & Aço + #2'
+const factoryPath = '/sector/factory/%C3%81gua%20%26%20A%C3%A7o%20%2B%20%232'
+const factories = [
+  { id: 1, name: 'Sul', active: true },
+  { id: 2, name: factoryName, active: true },
+]
+function viewSectors(path: string) {
+  return view(
+    <>
+      <Sectors />
+      <CurrentSearch />
+    </>,
+    path,
+  )
+}
+
+it('carrega fábricas sob demanda em ordem alfabética e reutiliza a página de todos os setores', async () => {
+  const get = vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+    data:
+      url === '/factory'
+        ? factories
+        : url === factoryPath
+          ? { ...page, content: [], totalPages: 0 }
+          : page,
+  }))
+  const user = viewSectors('/sectors')
+  await screen.findByText('1 de 3')
+  const mode = screen.getByLabelText('Pesquisar por')
+  expect(
+    within(mode)
+      .getAllByRole('option')
+      .map((o) => o.textContent),
+  ).toEqual(['Nome', 'Fábrica', 'Status'])
+  expect(get).toHaveBeenCalledExactlyOnceWith('/sector', {
+    params: { page: 0, size: 10, sort: 'id,asc' },
+  })
+  await user.selectOptions(mode, 'factory')
+  await screen.findByRole('option', { name: factoryName })
+  const select = screen.getByLabelText('Fábrica')
+  expect(
+    within(select)
+      .getAllByRole('option')
+      .map((o) => o.textContent),
+  ).toEqual(['Todas as fábricas', factoryName, 'Sul'])
+  expect(select).toHaveValue('')
+  expect(factories[0].name).toBe('Sul')
+  await user.selectOptions(select, factoryName)
+  expect(await screen.findByText('Nenhum resultado para os filtros.')).toBeVisible()
+  expect(get).toHaveBeenLastCalledWith(factoryPath, {
+    params: { page: 0, size: 10, sort: 'id,asc' },
+  })
+  expect(searchParams().get('factory')).toBe(factoryName)
+  await user.selectOptions(select, '')
+  await screen.findByText('1 de 3')
+  expect(searchParams().has('factory')).toBe(false)
+  expect(get.mock.calls.map(([url]) => url)).toEqual(['/sector', '/factory', factoryPath])
+  await user.selectOptions(select, 'Sul')
+  await user.click(screen.getByText('Limpar filtros'))
+  expect(searchParams().toString()).toBe('')
+  expect(mode).toHaveValue('name')
+})
+
+it('restaura a fábrica da URL, pagina no servidor e remove a seleção ao trocar de modo', async () => {
+  const get = vi.spyOn(api, 'get').mockImplementation(async (url, config) => {
+    if (url === '/factory') return { data: factories }
+    const { page: index, size } = config?.params as Pageable
+    return {
+      data: {
+        ...page,
+        number: index,
+        size,
+        content: [
+          {
+            id: 1,
+            name: 'Expedição',
+            active: true,
+            factoryName: url === factoryPath ? factoryName : 'Sul',
+          },
+        ],
+      },
+    }
+  })
+  const user = viewSectors(
+    '/sectors?by=factory&factory=' + encodeURIComponent(factoryName) + '&page=2&size=20',
+  )
+  await screen.findByText('2 de 3')
+  const select = screen.getByLabelText('Fábrica')
+  expect(select).toHaveValue(factoryName)
+  expect(get).toHaveBeenCalledWith(factoryPath, { params: { page: 1, size: 20, sort: 'id,asc' } })
+  await user.click(screen.getByTitle('Próxima página'))
+  await screen.findByText('3 de 3')
+  expect(get).toHaveBeenLastCalledWith(factoryPath, {
+    params: { page: 2, size: 20, sort: 'id,asc' },
+  })
+  expect(searchParams().get('factory')).toBe(factoryName)
+  await user.selectOptions(select, 'Sul')
+  await screen.findByText('1 de 3')
+  expect(searchParams().has('page')).toBe(false)
+  expect(get).toHaveBeenLastCalledWith('/sector/factory/Sul', {
+    params: { page: 0, size: 20, sort: 'id,asc' },
+  })
+  await user.selectOptions(select, factoryName)
+  await screen.findByRole('cell', { name: factoryName })
+  expect(get).toHaveBeenLastCalledWith(factoryPath, {
+    params: { page: 0, size: 20, sort: 'id,asc' },
+  })
+  const mode = screen.getByLabelText('Pesquisar por')
+  await user.selectOptions(mode, 'status')
+  expect(searchParams().has('factory')).toBe(false)
+  await user.selectOptions(screen.getByLabelText('Status'), 'active')
+  await user.selectOptions(mode, 'factory')
+  expect(searchParams().has('status')).toBe(false)
+  expect(screen.getByLabelText('Fábrica')).toHaveValue('')
+  expect(get.mock.calls.filter(([url]) => url === '/factory')).toHaveLength(1)
+})
+
+it('mostra carregamento, falha e nova tentativa sem repetir a consulta de setores', async () => {
+  let fail!: (error: Error) => void
+  const all = vi
+    .spyOn(factoryService, 'all')
+    .mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = reject
+        }),
+    )
+    .mockResolvedValue(factories)
+  const sectors = vi.spyOn(sectorService, 'page').mockResolvedValue({ ...page, content: [] })
+  const user = viewSectors('/sectors?by=factory')
+  expect(screen.getByLabelText('Fábrica')).toBeDisabled()
+  expect(screen.getByText('Carregando fábricas…')).toBeInTheDocument()
+  fail(new ApiError('Erro interno', 500))
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Não foi possível carregar as fábricas.',
+  )
+  await user.click(screen.getByText('Tentar novamente'))
+  await screen.findByRole('option', { name: 'Sul' })
+  expect(screen.getByLabelText('Fábrica')).toBeEnabled()
+  expect(all).toHaveBeenCalledTimes(2)
+  expect(sectors).toHaveBeenCalledTimes(1)
+})
+
+it('restaura e pagina Impressoras por fábrica, limpa a seleção e preserva o filtro por fabricante', async () => {
+  const path = '/printer/factory/%C3%81gua%20%26%20A%C3%A7o%20%2B%20%232'
+  const get = vi.spyOn(api, 'get').mockImplementation(async (url, config) => {
+    if (url === '/factory') return { data: factories }
+    const { page: index, size } = config?.params as Pageable
+    return { data: { ...page, number: index, size } }
+  })
+  const user = view(
+    <>
+      <Printers />
+      <CurrentSearch />
+    </>,
+    '/printers?by=factory&factory=' + encodeURIComponent(factoryName) + '&size=20&page=2',
+  )
+  await screen.findByText('2 de 3')
+  const mode = screen.getByLabelText('Pesquisar por')
+  const select = screen.getByLabelText('Fábrica')
+  expect(mode).toHaveValue('factory')
+  expect(select).toHaveValue(factoryName)
+  const request = (page: number) => ({ params: { page, size: 20, sort: 'id,asc' } })
+  expect(get).toHaveBeenCalledWith(path, request(1))
+  await user.click(screen.getByTitle('Próxima página'))
+  await screen.findByText('3 de 3')
+  expect(get).toHaveBeenLastCalledWith(path, request(2))
+  expect(searchParams().get('factory')).toBe(factoryName)
+  await user.selectOptions(select, 'Sul')
+  await screen.findByText('1 de 3')
+  expect(get).toHaveBeenLastCalledWith('/printer/factory/Sul', request(0))
+  expect(searchParams().has('page')).toBe(false)
+  await user.selectOptions(select, '')
+  expect(get).toHaveBeenLastCalledWith('/printer', request(0))
+  expect(searchParams().has('factory')).toBe(false)
+  await user.selectOptions(select, 'Sul')
+  await user.selectOptions(mode, 'brand')
+  expect(searchParams().has('factory')).toBe(false)
+  await user.selectOptions(screen.getByLabelText('Fabricante'), 'HP')
+  expect(get).toHaveBeenLastCalledWith('/printer/manufacturer/HP', request(0))
+  await user.selectOptions(mode, 'factory')
+  expect(searchParams().has('brand')).toBe(false)
+  expect(screen.getByLabelText('Fábrica')).toHaveValue('')
+  expect(get.mock.calls.filter(([url]) => url === '/factory')).toHaveLength(1)
+  await user.click(screen.getByText('Limpar filtros'))
+  expect(searchParams().toString()).toBe('')
+  expect(mode).toHaveValue('name')
+})
+
+it.each([404, 500])(
+  'diferencia HTTP %i da consulta por fábrica de uma página sem resultados',
+  async (status) => {
+    vi.spyOn(factoryService, 'all').mockResolvedValue(factories)
+    vi.spyOn(sectorService, 'byFactory').mockRejectedValue(new ApiError('Falha', status))
+    viewSectors('/sectors?by=factory&factory=Sul')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Consulta de setores por fábrica indisponível',
+    )
+    expect(screen.queryByText('Nenhum resultado para os filtros.')).toBeNull()
+  },
+)

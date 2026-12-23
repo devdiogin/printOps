@@ -85,7 +85,7 @@ public class SectorService {
 
     @Transactional(readOnly = true)
     public Page<SectorResponseDto> findByFactory(String factory, Pageable pageable) {
-        return sectorRepository.findByFactoryContainingIgnoreCase(factory, pageable)
+        return sectorRepository.findByFactoryNameContainingIgnoreCase(factory, pageable)
                 .map(sectorMapper::toResponse);
     }
 

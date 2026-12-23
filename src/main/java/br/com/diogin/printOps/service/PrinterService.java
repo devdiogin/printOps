@@ -118,7 +118,8 @@ public class PrinterService {
 
     @Transactional(readOnly = true)
     public Page<PrinterResponseDto> findByFactory(String factory, Pageable pageable) {
-        return null;
+        return printerRepository.findBySectorFactoryNameContainingIgnoreCase(factory, pageable)
+                .map(printerMapper::toResponse);
     }
 
     @Transactional(readOnly = true)

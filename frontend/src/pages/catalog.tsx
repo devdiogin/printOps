@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dropdown, Item, ConfirmDialog, Modal } from '@/components/ui/overlays'
 import { FactoryForm, SectorForm, PrinterForm } from '@/components/forms'
 import { manufacturers } from '@/types/api'
-import { useFactorySearch, useSectors, usePrinters, useOperation } from '@/hooks/data'
+import { useFactories, useFactorySearch, useSectors, usePrinters, useOperation } from '@/hooks/data'
 import { useCatalogFilters, useFilters } from '@/hooks/filters'
 import { factoryService } from '@/services/factoryService'
 import { sectorService } from '@/services/sectorService'
@@ -41,6 +41,7 @@ function Catalog<T extends RecordBase>({
   const [edit, setEdit] = useState<T | 'new'>()
   const [target, setTarget] = useState<T>()
   const { read, clear } = useFilters()
+  const factoryFilter = read('by') === 'factory' && read('factory')
   const [selected, setSelected] = useState<T>()
   const linked = selected && related?.(selected)
   const { search } = useLocation()
@@ -98,7 +99,7 @@ function Catalog<T extends RecordBase>({
                 headers={[...columns, 'Status', 'Ações']}
                 page={Array.isArray(data) ? undefined : data}
                 empty={
-                  read('q') || read('brand') || read('status')
+                  read('q') || read('brand') || read('status') || factoryFilter
                     ? 'Nenhum resultado para os filtros.'
                     : 'Nenhum registro cadastrado.'
                 }
@@ -203,19 +204,53 @@ export function Sectors() {
     />
   )
 }
+function FactoryFilter({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  const { data, isPending, isError, isFetching, refetch } = useFactories()
+  const factories = [...(data ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  return (
+    <>
+      <select
+        aria-label="Fábrica"
+        value={value}
+        disabled={!data}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">{isPending ? 'Carregando fábricas…' : 'Todas as fábricas'}</option>
+        {value && !factories.some((factory) => factory.name === value) && (
+          <option value={value}>{value}</option>
+        )}
+        {factories.map((factory) => (
+          <option key={factory.id} value={factory.name}>
+            {factory.name}
+          </option>
+        ))}
+      </select>
+      {isError && (
+        <div className="actions" role="alert">
+          <span className="text-danger">Não foi possível carregar as fábricas.</span>
+          <Button variant="outline" disabled={isFetching} onClick={() => refetch()}>
+            Tentar novamente
+          </Button>
+        </div>
+      )}
+    </>
+  )
+}
+
 function CatalogSearch({ entity }: { entity: 'printers' | 'sectors' }) {
-  const { mode, status, brand, update } = useCatalogFilters(entity)
+  const { mode, status, brand, factory, update } = useCatalogFilters(entity)
   const printers = entity === 'printers'
   return (
     <>
       <select
         aria-label="Pesquisar por"
         value={mode}
-        onChange={(e) => update({ by: e.target.value, q: '', brand: '', status: '' })}
+        onChange={(e) => update({ by: e.target.value, q: '', status: '', brand: '', factory: '' })}
       >
         <option value="name">Nome</option>
         {printers && <option value="ip">Endereço IP</option>}
         {printers && <option value="brand">Fabricante</option>}
+        <option value="factory">Fábrica</option>
         <option value="status">Status</option>
       </select>
       {mode === 'status' ? (
@@ -228,6 +263,8 @@ function CatalogSearch({ entity }: { entity: 'printers' | 'sectors' }) {
           <option value="active">{printers ? 'Ativas' : 'Ativos'}</option>
           <option value="inative">{printers ? 'Inativas' : 'Inativos'}</option>
         </select>
+      ) : mode === 'factory' ? (
+        <FactoryFilter value={factory} onChange={(name) => update({ factory: name })} />
       ) : mode === 'brand' ? (
         <select
           aria-label="Fabricante"

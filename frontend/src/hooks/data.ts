@@ -30,23 +30,41 @@ export function usePageRequest(sort: string) {
   const { page, size } = useFilters()
   return { page: page - 1, size, sort }
 }
+async function factoryResults<T>(request: Promise<T>, resource: 'setores' | 'impressoras') {
+  try {
+    return await request
+  } catch (error) {
+    if (error instanceof ApiError && !error.businessError && [404, 500].includes(error.status))
+      throw new ApiError(
+        `Consulta de ${resource} por fábrica indisponível no servidor. Tente novamente ou limpe os filtros.`,
+        error.status,
+      )
+    throw error
+  }
+}
 export function useSectors() {
-  const { mode, q, status } = useCatalogFilters('sectors')
+  const { q, status, factory } = useCatalogFilters('sectors')
   const params = usePageRequest('id,asc')
   return useQuery<Collection<Sector>>({
-    queryKey: ['sectors', mode, q, status, params],
+    queryKey: ['sectors', { q, status, factory }, params],
     queryFn: () => {
+      if (factory) return factoryResults(sectorService.byFactory(factory, params), 'setores')
       if (status) return sectorService.byStatus(status, params)
       return q ? sectorService.byName(q) : sectorService.page(params)
     },
   })
 }
 export function usePrinters() {
-  const { mode, q, brand, invalidBrand, status } = useCatalogFilters('printers')
+  const { mode, q, brand, invalidBrand, status, factory } = useCatalogFilters('printers')
   const params = usePageRequest('id,asc')
   return useQuery<Collection<Printer>>({
-    queryKey: ['printers', mode, q, brand, invalidBrand, status, params],
+    queryKey: [
+      'printers',
+      { mode: q ? mode : undefined, q, brand, invalidBrand, status, factory },
+      params,
+    ],
     queryFn: () => {
+      if (factory) return factoryResults(printerService.byFactory(factory, params), 'impressoras')
       if (status) return printerService.byStatus(status, params)
       if (invalidBrand)
         throw new ApiError('Fabricante inválido. Selecione um fabricante da lista.', 400)

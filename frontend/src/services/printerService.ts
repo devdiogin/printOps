@@ -9,6 +9,8 @@ export const printerService = {
   byId: (id: number) => get<Printer>(path + '/' + segment(id)),
   byName: (name: string) => list<Printer>(path + '/name/' + segment(name)),
   byIp: (ip: string) => list<Printer>(path + '/ip/' + segment(ip)),
+  byFactory: (factoryName: string, params: Pageable) =>
+    get<Page<Printer>>(path + '/factory/' + segment(factoryName), params),
   byManufacturer: (manufacturer: Manufacturer, params: Pageable) =>
     get<Page<Printer>>(path + '/manufacturer/' + segment(manufacturer), params),
   save: async (input: PrinterInput, id?: number) =>
