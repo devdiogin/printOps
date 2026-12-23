@@ -2,6 +2,7 @@ package br.com.diogin.printOps.controller;
 
 import br.com.diogin.printOps.dto.PrinterRequestDto;
 import br.com.diogin.printOps.dto.PrinterResponseDto;
+import br.com.diogin.printOps.dto.SectorResponseDto;
 import br.com.diogin.printOps.entity.Manufacturer;
 import br.com.diogin.printOps.service.PrinterService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -84,6 +85,13 @@ public class PrinterController {
     @ApiResponse(responseCode = "200", description = "Busca realizada com sucesso")
     public ResponseEntity<List<PrinterResponseDto>> findBySector(@PathVariable String sector) {
         return ResponseEntity.ok(printerService.findBySector(sector));
+    }
+
+    @GetMapping("/factory/{factoryName}")
+    @Operation(summary = "Buscar impressoras por fábrica", description = "Retorna os impressoras que correspondem a fabrica informado.")
+    @ApiResponse(responseCode = "200", description = "Busca realizada com sucesso")
+    public ResponseEntity<Page<PrinterResponseDto>> findByFactory(@PathVariable String factoryName, @PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(printerService.findByFactory(factoryName, pageable));
     }
 
     @GetMapping("/manufacturer/{manufacturer}")

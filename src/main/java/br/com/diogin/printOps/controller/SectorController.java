@@ -38,8 +38,8 @@ public class SectorController {
     @GetMapping
     @Operation(summary = "Listar setores", description = "Retorna os setores de forma paginada.")
     @ApiResponse(responseCode = "200", description = "Setores listados com sucesso")
-    public ResponseEntity<Page<SectorResponseDto>> findAll(@PageableDefault(size = 10) Pageable pageable) {
-        return ResponseEntity.ok(sectorService.findAll(pageable));
+    public ResponseEntity<Page<SectorResponseDto>> findAllByOrderByNameAscFactoryNameAsc(@PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(sectorService.findAllByOrderByNameAscFactoryNameAsc(pageable));
     }
 
     @GetMapping("/active")
@@ -69,6 +69,13 @@ public class SectorController {
     @ApiResponse(responseCode = "200", description = "Busca realizada com sucesso")
     public ResponseEntity<List<SectorResponseDto>> findByName(@PathVariable String name) {
         return ResponseEntity.ok(sectorService.findByName(name));
+    }
+
+    @GetMapping("/factory/{factory}")
+    @Operation(summary = "Buscar setores por fábrica", description = "Retorna os setores que correspondem a fabrica informado.")
+    @ApiResponse(responseCode = "200", description = "Busca realizada com sucesso")
+    public ResponseEntity<Page<SectorResponseDto>> findByFactory(@PathVariable String factory, @PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(sectorService.findByFactory(factory, pageable));
     }
 
     @PatchMapping("/{id}")

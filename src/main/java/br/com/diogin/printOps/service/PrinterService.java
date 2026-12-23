@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -53,6 +54,7 @@ public class PrinterService {
         }
 
         PrinterEntity printer = printerMapper.toEntity(dto);
+        printer.setMac(dto.mac().toUpperCase(Locale.ROOT));
         printer.setSector(sector);
         printerRepository.save(printer);
         return printerMapper.toResponse(printer);
@@ -112,6 +114,11 @@ public class PrinterService {
         }
 
         return printerMapper.toResponseList(printers);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PrinterResponseDto> findByFactory(String factory, Pageable pageable) {
+        return null;
     }
 
     @Transactional(readOnly = true)

@@ -48,20 +48,20 @@ public class SectorService {
     }
 
     @Transactional(readOnly = true)
-    public Page<SectorResponseDto> findAll(Pageable pageable) {
-        return sectorRepository.findAll(pageable)
+    public Page<SectorResponseDto> findAllByOrderByNameAscFactoryNameAsc(Pageable pageable) {
+        return sectorRepository.findAllByOrderByNameAscFactoryNameAsc(pageable)
                 .map(sectorMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
     public Page<SectorResponseDto> findAllByActiveTrue(Pageable pageable) {
-        return sectorRepository.findAllByActiveTrue(pageable)
+        return sectorRepository.findAllByActiveTrueOrderByNameAsc(pageable)
                 .map(sectorMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
     public Page<SectorResponseDto> findAllByActiveFalse(Pageable pageable) {
-        return sectorRepository.findAllByActiveFalse(pageable)
+        return sectorRepository.findAllByActiveFalseOrderByNameAsc(pageable)
                 .map(sectorMapper::toResponse);
     }
 
@@ -81,6 +81,12 @@ public class SectorService {
         }
 
         return sectorMapper.toResponseList(sectors);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SectorResponseDto> findByFactory(String factory, Pageable pageable) {
+        return sectorRepository.findByFactoryContainingIgnoreCase(factory, pageable)
+                .map(sectorMapper::toResponse);
     }
 
     @Transactional
@@ -113,5 +119,4 @@ public class SectorService {
                 .orElseThrow(() -> new SectorNotFoundException(SECTOR_NOT_FOUND));
         sector.setActive(false);
     }
-
 }

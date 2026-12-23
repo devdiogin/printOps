@@ -11,6 +11,8 @@ public interface SectorRepository extends JpaRepository<SectorEntity, Long> {
 
     boolean existsByNameIgnoreCaseAndFactoryId(String name, Long factoryId);
     List<SectorEntity> findByNameContainingIgnoreCase(String name);
-    Page<SectorEntity> findAllByActiveTrue(Pageable pageable);
-    Page<SectorEntity> findAllByActiveFalse(Pageable pageable);
+    Page<SectorEntity> findAllByActiveTrueOrderByNameAsc(Pageable pageable);
+    Page<SectorEntity> findAllByActiveFalseOrderByNameAsc(Pageable pageable);
+    Page<SectorEntity> findAllByOrderByNameAscFactoryNameAsc(Pageable pageable);
+    Page<SectorEntity> findByFactoryContainingIgnoreCase(String factory, Pageable pageable);
 }
