@@ -7,26 +7,29 @@ import type { Reading, PageInfo } from '@/types/api'
 export function ReadingTable({
   readings,
   page,
+  showPrinter = false,
 }: {
   readings: (Reading & { printerName?: string })[]
   page?: PageInfo
+  showPrinter?: boolean
 }) {
-  const general = !!page || readings[0]?.printerName !== undefined
   return (
     <DataTable
       page={page}
-      headers={[
-        'ID',
-        ...(general ? ['Impressora'] : []),
-        'Referência',
-        'Contador total',
-        'Mono',
-        'Cor',
-        'Registro',
-      ]}
+      headers={
+        showPrinter
+          ? [
+              'Impressora',
+              'Data de referência',
+              'Contador total',
+              'Monocromático',
+              'Colorido',
+              'Data da coleta',
+            ]
+          : ['ID', 'Referência', 'Contador total', 'Mono', 'Cor', 'Registro']
+      }
       rows={readings.map((r) => [
-        r.id,
-        ...(general ? [r.printerName] : []),
+        showPrinter ? (r.printerName ?? '—') : r.id,
         asDate(r.referenceDate),
         number(r.totalCounter),
         number(r.monoCounter),
@@ -50,15 +53,20 @@ export function History() {
   return (
     <section className="panel">
       <div className="filters">
+        <div className="field">
+          <span>Impressora</span>
+          <SearchInput placeholder="Nome exato da impressora" />
+        </div>
         <Field label="Data de referência">
           <input type="date" value={date} onChange={(e) => update({ date: e.target.value })} />
         </Field>
-        <SearchInput placeholder="Nome exato da impressora" />
-        {(date || printer) && (
-          <Button variant="ghost" onClick={() => update({ date: '', q: '' })}>
-            Limpar filtros
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          disabled={!date && !read('q')}
+          onClick={() => update({ date: '', q: '', tab: '' })}
+        >
+          Limpar filtros
+        </Button>
       </div>
       {error ? (
         <p className="note" role="alert">
@@ -73,13 +81,13 @@ export function History() {
               : undefined
           }
         >
-          {(data) =>
-            Array.isArray(data) ? (
-              <ReadingTable readings={data} />
-            ) : (
-              <ReadingTable readings={data.content} page={data} />
-            )
-          }
+          {(data) => (
+            <ReadingTable
+              showPrinter
+              readings={Array.isArray(data) ? data : data.content}
+              page={Array.isArray(data) ? undefined : data}
+            />
+          )}
         </Result>
       )}
     </section>

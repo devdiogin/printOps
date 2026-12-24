@@ -38,7 +38,7 @@ export default function Dashboard() {
       <section className="panel">
         <div className="panel-title">
           <h2>Últimas leituras</h2>
-          <Link className="more" to="/countings?tab=history">
+          <Link className="more" to="/countings">
             Ver todas <ArrowRight />
           </Link>
         </div>

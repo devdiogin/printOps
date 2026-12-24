@@ -14,7 +14,7 @@ public class ReportService {
 
     private final ReportRepository reportRepository;
 
-    public List<MonthlyReportResponseDto> findByMonth(LocalDate month) {
-        return null;
-    }
+//    public List<MonthlyReportResponseDto> findByMonth(LocalDate month) {
+//        return null;
+//    }
 }

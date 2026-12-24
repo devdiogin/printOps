@@ -74,8 +74,8 @@ public class CountingService {
     }
 
     @Transactional(readOnly = true)
-    public CountingResponseDto findByPrinterAndReferenceDate(String printer, LocalDate referenceDate) {
-        CountingEntity counting = countingRepository.findByPrinterIgnoreCaseAndAndReferenceDate(printer, referenceDate)
+    public CountingResponseDto findByPrinterNameIgnoreCaseAndAndReferenceDate(String printer, LocalDate referenceDate) {
+        CountingEntity counting = countingRepository.findByPrinterNameIgnoreCaseAndAndReferenceDate(printer, referenceDate)
                 .orElseThrow(() -> new CountingNotFoundException(COUNTING_NOT_FOUND));
 
         return countingMapper.toResponse(counting);

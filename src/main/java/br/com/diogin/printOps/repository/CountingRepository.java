@@ -12,6 +12,6 @@ import java.util.Optional;
 public interface CountingRepository extends JpaRepository<CountingEntity, Long> {
 
     Optional<CountingEntity> findByPrinterAndReferenceDate(PrinterEntity printer, LocalDate today);
-    Optional<CountingEntity> findByPrinterIgnoreCaseAndAndReferenceDate(String printer, LocalDate referenceDate);
+    Optional<CountingEntity> findByPrinterNameIgnoreCaseAndAndReferenceDate(String printer, LocalDate referenceDate);
     Page<CountingEntity> findByReferenceDate(LocalDate referenceDate, Pageable pageable);
 }

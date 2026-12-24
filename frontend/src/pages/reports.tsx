@@ -1,16 +1,10 @@
 import { FileClock } from 'lucide-react'
 import { useFilters } from '@/hooks/filters'
-import { PageHeader, Collect, Refresh, Select } from '@/components/common'
+import { PageHeader, Select } from '@/components/common'
 import { Unavailable } from '@/components/charts'
 import { PendingFilters } from '@/components/filters'
 import { ExportButton } from '@/components/export'
-import { History } from '@/components/history'
 
-const tabs = {
-  monthly: 'Fechamento mensal',
-  custom: 'Período personalizado',
-  history: 'Histórico de leituras',
-}
 const titles = {
   monthly: 'Consumo mensal',
   custom: 'Consumo por período',
@@ -22,7 +16,7 @@ const titles = {
 }
 type Kind = keyof typeof titles
 
-function PendingReport({ kind, reports }: { kind: Kind; reports: boolean }) {
+function PendingReport({ kind }: { kind: Kind }) {
   const headers =
     kind === 'inventory'
       ? ['Impressora', 'Fabricante', 'Endereço IP', 'Setor', 'Número de série', 'Status']
@@ -51,11 +45,11 @@ function PendingReport({ kind, reports }: { kind: Kind; reports: boolean }) {
     <section className="panel">
       <PendingFilters
         range={kind === 'custom' || kind === 'history'}
-        extended={reports}
+        extended
         inventory={kind === 'inventory'}
       />
       <div className="panel-title">
-        <h2>{reports ? 'Prévia · ' + titles[kind] : titles[kind]}</h2>
+        <h2>Prévia · {titles[kind]}</h2>
         <ExportButton />
       </div>
       <div className="scroll">
@@ -70,68 +64,32 @@ function PendingReport({ kind, reports }: { kind: Kind; reports: boolean }) {
         </table>
       </div>
       <Unavailable icon={FileClock}>
-        {reports
-          ? 'Prévia e arquivos indisponíveis. A API ainda não fornece relatórios.'
-          : kind === 'monthly'
-            ? 'Fechamento mensal indisponível. A API ainda não fornece os cálculos do mês.'
-            : 'Comparação indisponível. A API ainda não fornece o consumo por período.'}
+        Prévia e arquivos indisponíveis. A API ainda não fornece relatórios.
       </Unavailable>
     </section>
   )
 }
-export function Reports({ reports = false }: { reports?: boolean }) {
+export function Reports() {
   const { read, update } = useFilters()
   const selection = read('tab')
-  const kind = Object.hasOwn(reports ? titles : tabs, selection) ? (selection as Kind) : 'monthly'
+  const kind = Object.hasOwn(titles, selection) ? (selection as Kind) : 'monthly'
   return (
     <>
-      <PageHeader
-        title={reports ? 'Relatórios' : 'Contagens'}
-        description={
-          reports
-            ? 'Consulte os formatos e tipos de relatório.'
-            : 'Consulte as leituras e execute a coleta manual.'
-        }
-      >
-        {!reports && (
-          <>
-            {kind === 'history' && <Refresh />}
-            <Collect />
-          </>
-        )}
-      </PageHeader>
-      {reports ? (
-        <div className="panel filters">
-          <Select
-            label="Tipo de relatório"
-            value={kind}
-            onChange={(e) => update({ tab: e.target.value })}
-          >
-            {Object.entries(titles).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </div>
-      ) : (
-        <nav className="tabs">
-          {Object.entries(tabs).map(([key, label]) => (
-            <button
-              key={key}
-              aria-current={kind === key ? 'page' : undefined}
-              onClick={() => update({ tab: key })}
-            >
+      <PageHeader title="Relatórios" description="Consulte os formatos e tipos de relatório." />
+      <div className="panel filters">
+        <Select
+          label="Tipo de relatório"
+          value={kind}
+          onChange={(e) => update({ tab: e.target.value })}
+        >
+          {Object.entries(titles).map(([key, label]) => (
+            <option key={key} value={key}>
               {label}
-            </button>
+            </option>
           ))}
-        </nav>
-      )}
-      {!reports && kind === 'history' ? (
-        <History />
-      ) : (
-        <PendingReport reports={reports} kind={kind} />
-      )}
+        </Select>
+      </div>
+      <PendingReport kind={kind} />
     </>
   )
 }

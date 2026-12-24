@@ -10,9 +10,9 @@ import java.util.List;
 
 public interface ReportRepository extends Repository<CountingEntity, Long> {
 
-    @Query("""
-        
-        
-    """)
-    List<MonthlyReportResponseDto> findByMonth(LocalDate month);
+//    @Query("""
+//
+//
+//    """)
+//    List<MonthlyReportResponseDto> findByMonth(LocalDate month);
 }

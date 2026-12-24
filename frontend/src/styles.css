@@ -262,7 +262,6 @@ main {
 .filters,
 .panel-title,
 .pagination,
-.tabs,
 .more {
   display: flex;
   align-items: center;
@@ -535,8 +534,7 @@ td a:hover,
 }
 .dark nav a.active,
 .dark .count-badge,
-.dark .more,
-.dark .tabs [aria-current] {
+.dark .more {
   color: #93c5fd;
 }
 .dark .bg-primary {
@@ -606,23 +604,6 @@ td a:hover,
 .field textarea,
 .field select {
   font-weight: 400;
-}
-.tabs {
-  border-bottom: 1px solid var(--border);
-  gap: 20px;
-  flex-wrap: nowrap;
-  overflow: auto;
-}
-.tabs button {
-  padding: 8px 0 12px;
-  white-space: nowrap;
-  font-weight: 500;
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
-}
-.tabs [aria-current] {
-  border-color: var(--primary);
-  color: var(--primary);
 }
 @media (max-width: 1250px) {
   .shell {
@@ -746,9 +727,6 @@ td a:hover,
   }
   .actions {
     gap: 6px;
-  }
-  .tabs {
-    gap: 14px;
   }
   .pagination .actions {
     font-size: 12px;

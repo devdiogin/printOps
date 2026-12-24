@@ -5,6 +5,7 @@ import { lazy } from 'react'
 const Dashboard = lazy(() => import('./pages/dashboard'))
 const Occurrences = lazy(() => import('./pages/occurrences'))
 const Detail = lazy(() => import('./pages/detail').then((m) => ({ default: m.Detail })))
+const Countings = lazy(() => import('./pages/countings'))
 const Reports = lazy(() => import('./pages/reports').then((m) => ({ default: m.Reports })))
 function catalog(page: 'Factories' | 'Sectors' | 'Printers') {
   return lazy(() => import('./pages/catalog').then((m) => ({ default: m[page] })))
@@ -22,8 +23,8 @@ export default function App() {
         <Route path={occurrencesPath} element={<Occurrences />} />
         <Route path="sectors" element={<Sectors />} />
         <Route path="factories" element={<Factories />} />
-        <Route path="countings" element={<Reports />} />
-        <Route path="reports" element={<Reports reports />} />
+        <Route path="countings" element={<Countings />} />
+        <Route path="reports" element={<Reports />} />
         <Route
           path="*"
           element={

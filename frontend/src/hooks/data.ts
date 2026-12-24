@@ -99,9 +99,9 @@ export function useRecentReadings() {
   })
 }
 export function useHistory(date: string, printer: string, enabled: boolean) {
-  const params = usePageRequest('referenceDate,desc')
+  const params = usePageRequest('collectedAt,desc')
   return useQuery<Collection<Counting>>({
-    queryKey: ['history', params, date, printer],
+    queryKey: printer ? ['history', 'printer', printer, date] : ['history', params, date],
     enabled,
     queryFn: async () => {
       if (!printer) return countingService.page(params, date)

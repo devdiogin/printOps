@@ -44,9 +44,9 @@ public class CountingController {
     @ApiResponse(responseCode = "200", description = "Contagem encontrada")
     @ApiResponse(responseCode = "400", description = "Data de referência inválida", content = @Content)
     @ApiResponse(responseCode = "404", description = "Contagem não encontrada", content = @Content)
-    public ResponseEntity<CountingResponseDto> findByPrinterAndReferenceDate(@Parameter(description = "Identificação da impressora") @PathVariable String printer,
+    public ResponseEntity<CountingResponseDto> findByPrinterNameIgnoreCaseAndAndReferenceDate(@Parameter(description = "Identificação da impressora") @PathVariable String printer,
                                                                              @Parameter(description = "Data de referência no formato AAAA-MM-DD", example = "2026-12-01") @PathVariable LocalDate referenceDate) {
-        return ResponseEntity.ok(countingService.findByPrinterAndReferenceDate(printer, referenceDate));
+        return ResponseEntity.ok(countingService.findByPrinterNameIgnoreCaseAndAndReferenceDate(printer, referenceDate));
     }
 
     @GetMapping("/referenceDate/{referenceDate}")

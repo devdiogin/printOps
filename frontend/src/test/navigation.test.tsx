@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from '@/App'
+import { countingService } from '@/services/countingService'
 import { occurrenceService } from '@/services/occurrenceService'
 
 beforeEach(() => {
@@ -66,3 +67,24 @@ it.each(['/occurrences', '/occurrences/', '/occurrences/?page=2'])(
     await expectOccurrences()
   },
 )
+
+it('abre Contagens pela sidebar com a lista operacional', { timeout: 25000 }, async () => {
+  const user = userEvent.setup()
+  const page = vi.spyOn(countingService, 'page').mockResolvedValue({
+    content: [],
+    number: 0,
+    size: 10,
+    totalPages: 0,
+    totalElements: 0,
+    last: true,
+  })
+  openApp('/rota-inexistente')
+  await user.click(screen.getByRole('link', { name: 'Contagens' }))
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Contagens' }, { timeout: 15000 }),
+  ).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Contagens' })).toHaveAttribute('aria-current', 'page')
+  expect(await screen.findByText('Nenhum registro encontrado.')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Executar coleta' })).toBeVisible()
+  expect(page).toHaveBeenCalledTimes(1)
+})
