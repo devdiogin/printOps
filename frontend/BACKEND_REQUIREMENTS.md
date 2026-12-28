@@ -1,6 +1,6 @@
 # PrintOps · Contratos necessários no Spring Boot
 
-O backend é responsável por calcular, validar, ordenar, agrupar, paginar e gerar arquivos. O frontend envia filtros, apresenta respostas e baixa arquivos. Os exemplos abaixo são propostas de contrato para o responsável pelo backend. Nenhuma rota proposta é chamada pelo frontend. Os exemplos são exclusivos desta documentação.
+O backend é responsável por calcular, validar, ordenar, agrupar, paginar e gerar arquivos. O frontend envia filtros, apresenta respostas e baixa arquivos. As seções de propostas distinguem funcionalidades futuras das já integradas. Nenhuma rota proposta é chamada pelo frontend. Os exemplos são exclusivos desta documentação.
 
 ## Situação verificada
 
@@ -17,6 +17,7 @@ A API Java local atende na porta 8080, sem context path. O prefixo `/api` perten
 | `POST /occurrence`, `DELETE /occurrence/{id}/cancelled` | Criação retorna o DTO com 201. Cancelamento sem corpo retorna 204, 404 se inexistente ou 409 se já cancelada. | O cancelamento continua usando DELETE. |
 | `PATCH /occurrence/{id}/resolved` | Sem query e sem corpo. O serviço define o status `RESOLVED` pelo ID da ocorrência. Retorna `OccurrenceResponseDto` com 200, 400 para dados inválidos ou 404 para ocorrência inexistente. | A interface oferece resolução apenas para `OPEN` e não oferece reabertura. |
 | `GET /counting`, `GET /counting/referenceDate/{referenceDate}` | Página com nome da impressora, contadores, referência e horário | Sem `printerId`. A consulta ordenada por registro é suficiente para a tabela de leituras recentes. |
+| `GET /report/month/{of}/{until}` | Lista simples de `MonthlyReportResponseDto`, sem paginação. Duas competências `YYYY-MM` no caminho. | Consumo mensal integrado. Sem downloads, datas efetivas das leituras, médias ou indicação de cobertura. |
 | `POST /counting` | Sem corpo de entrada ou saída | Falhas individuais capturadas internamente. A resposta não comprova sucesso de cada equipamento. |
 
 O detalhe da impressora apresenta `factoryName` e os campos `totalCounter` e `collectedAt` do mesmo registro mais recente. Não há paginação em `PrinterResponseDto.countings`. Se a lista passar a ser parcial, será necessário incluir a última leitura no DTO ou garantir sua presença na página recebida. O horário de registro não comprova a última tentativa de coleta.
@@ -33,7 +34,23 @@ As telas de Fábricas e Setores exibem `FactoryResponseDto.sectors.length` e `Se
 
 A rota `GET /printer/manufacturer/{manufacturer}` recebe o enum no caminho e `page`, `size` e `sort` na query, sem corpo. O HTTP 500 era causado por `findByManufacturerContainingIgnoreCase`, que aplicava uma operação de texto ao enum. Com `findByManufacturer(Manufacturer, Pageable)`, a API local retornou `Page<PrinterResponseDto>` para os seis valores válidos, inclusive páginas vazias e a segunda página do mesmo fabricante.
 
-A consulta de contagens por impressora com data continua pendente. Nenhum controller atual oferece indicadores, relatórios ou exportações.
+### Consumo mensal integrado
+
+**Contrato existente.** `GET /report/month/{of}/{until}`, sem query ou corpo. O frontend envia as competências anterior e atual, inclusive não consecutivas. A resposta é uma lista completa, com uma linha por impressora. Exemplo de formato para `GET /report/month/2026-11/2026-12`
+
+```json
+[{"factoryName":"Matriz","sectorName":"Financeiro","printerName":"HP M428","previousReading":12000,"currentReading":15450,"consumption":3450}]
+```
+
+Somente o servidor determina as leituras e o consumo. A análise gráfica mensal usa somente a lista completa recebida. O modal soma `consumption`, calcula participações e ordena os rankings localmente. A chave de setor combina fábrica e setor. Cada registro representa uma impressora, inclusive em caso de nomes repetidos. O HTTP 404 de `CountingNotFoundException` com a mensagem “Contagem não encontrada” corresponde ao estado vazio. Um erro de rota ou HTTP 500 permanece visível e permite nova tentativa. Excel e PDF seguem indisponíveis.
+
+**Pendências no contrato existente**
+
+- **P0 — Leitura ausente.** A consulta do exemplo retornou HTTP 500 quando faltava a leitura anterior. Em nova verificação com dados disponíveis, retornou HTTP 200 com 13 registros. O log indicou `NoSuchElementException` em `ReportService.toDto`. Uma impressora com leituras somente depois de `of` pode deixar `previousReading` vazio. Tratar a ausência antes de chamar `get()` e validar os contadores nulos antes da subtração. Preservar a linha e devolver nulo para valores sem base, sem interromper o relatório inteiro.
+- **P0 — Cobertura do período.** A busca começa no primeiro dia do mês anterior a `of`. Os limites usados para as duas leituras são apenas superiores. Assim, uma leitura de outro mês pode ser usada, inclusive a mesma leitura nos dois fechamentos. Definir a política de cobertura no servidor e devolver datas efetivas ou situação quando a leitura da competência faltar. Tratar reinício do contador antes de devolver consumo negativo.
+- **P1 — Validação de entrada.** O frontend exige `of < until` e impede competências futuras. O serviço também deve validar essas condições e responder com 400 para entradas inválidas, aceitando intervalos não consecutivos.
+
+A proposta de fechamento completo na seção seguinte é uma evolução futura. A interface usa exclusivamente a rota singular já publicada para o consumo mensal.
 
 ## Convenções propostas
 
@@ -47,7 +64,7 @@ A consulta de contagens por impressora com data continua pendente. Nenhum contro
 
 ## Novos endpoints sugeridos
 
-### 1. GET /reports/monthly · P0
+### 1. GET /reports/monthly · P0 · proposta de fechamento ampliado
 
 **Finalidade.** Fornecer o fechamento mensal e o relatório por impressora, sem carregar o histórico no navegador.
 

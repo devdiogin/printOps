@@ -1,4 +1,4 @@
-import { fetchReport } from '@/services/reportService'
+import { fetchReport, getMonthlyReport } from '@/services/reportService'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   AxiosError,
@@ -70,4 +70,27 @@ it('não envia requisições para outros domínios', async () => {
   api.defaults.adapter = send
   await expect(fetchReport('//example.invalid', 'pdf')).rejects.toThrow('inválido')
   expect(send).not.toHaveBeenCalled()
+})
+
+it('consulta os dois YearMonth na URL, sem paginação', async () => {
+  const send = vi.fn(async (config: InternalAxiosRequestConfig) => respond(config, 200, []))
+  api.defaults.adapter = send
+  await expect(getMonthlyReport('2025-12', '2026-01')).resolves.toEqual([])
+  expect(send).toHaveBeenCalledTimes(1)
+  expect(send.mock.calls[0][0]).toMatchObject({
+    method: 'get',
+    url: '/report/month/2025-12/2026-01',
+  })
+  expect(send.mock.calls[0][0].params).toBeUndefined()
+})
+
+it('trata somente o 404 de contagem ausente como relatório vazio', async () => {
+  api.defaults.adapter = async (config) => {
+    const data = config.url?.endsWith('01')
+      ? { httpStatus: '404 NOT_FOUND', message: 'Contagem não encontrada' }
+      : { status: 404, error: 'Not Found' }
+    throw new AxiosError('error', '', config, {}, respond(config, 404, data))
+  }
+  await expect(getMonthlyReport('2025-12', '2026-01')).resolves.toEqual([])
+  await expect(getMonthlyReport('2025-12', '2026-02')).rejects.toMatchObject({ status: 404 })
 })

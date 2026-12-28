@@ -85,7 +85,9 @@ export function Result<T>({
   query,
   children,
   unavailable,
+  onRetry,
 }: {
+  onRetry?: () => void
   unavailable?: string
   query: { error: Error | null; data?: T }
   children: (data: T) => ReactNode
@@ -97,7 +99,13 @@ export function Result<T>({
         {unavailable && query.error instanceof ApiError && query.error.status === 500
           ? unavailable
           : errorText(query.error)}
-        <Refresh />
+        {onRetry ? (
+          <Button variant="outline" onClick={onRetry}>
+            Tentar novamente
+          </Button>
+        ) : (
+          <Refresh />
+        )}
       </div>
     )
   if (query.data === undefined)

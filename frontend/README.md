@@ -18,7 +18,7 @@ O padrão `VITE_API_BASE_URL=/api` já está no cliente. Para substituir, copie 
 
 ## Responsabilidades
 
-O Spring Boot é a fonte dos dados, regras e resultados. O React controla a interface, a navegação, os formulários, a apresentação e o transporte HTTP. Nenhum cálculo de negócio, fechamento, comparação, agrupamento, ranking ou arquivo é produzido no navegador.
+O Spring Boot é a fonte dos dados, regras e resultados. O React controla a interface, a navegação, os formulários, a apresentação e o transporte HTTP. O servidor calcula o consumo individual e os fechamentos. A análise gráfica mensal pode agrupar, contar, somar, ordenar e exibir participações dos registros da prévia, exclusivamente para visualização.
 
 | Rota | Disponível hoje | Depende do backend |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ O Spring Boot é a fonte dos dados, regras e resultados. O React controla a inte
 | `/printers/:id` | Dados de cadastro, fábrica, último registro por `collectedAt` e histórico na ordem recebida. | Indicadores e série individual. |
 | `/occurrences` | Registro, listagem, resolução de ocorrências abertas, cancelamento e filtros por impressora, tipo, status ou data de criação. | Correções das consultas por impressora e por data e persistência da observação. |
 | `/countings` | Leituras ordenadas por coleta mais recente, filtros por data e impressora, atualização e coleta manual com confirmação. | Correção da busca por impressora e data. |
-| `/reports` | Seleção de tipo e estrutura da prévia. | Fechamento mensal, comparação de períodos, resultados, filtros e downloads de relatórios. |
+| `/reports` | Prévia de consumo mensal por impressora e análise gráfica com filtros locais. | Leituras faltantes no serviço mensal, demais tipos de relatório e downloads. |
 | `/factories`, `/sectors` | Pesquisa, cadastro, edição, ativação, desativação e consulta dos vínculos pelo badge de quantidade. | Filtros combinados e identificação da fábrica por ID no setor. |
 
 As opções sem contrato permanecem indisponíveis. As telas não chamam rotas sugeridas. O painel solicita uma página com até cinco registros de `/counting`, usando `sort=collectedAt,desc`. A data exibida é de registro. Uma recoleta no mesmo dia pode preservar o horário anterior.
@@ -42,7 +42,9 @@ As opções sem contrato permanecem indisponíveis. As telas não chamam rotas s
 - Em Ocorrências, o contrato por data prevê uma lista simples. As demais pesquisas são paginadas. No ambiente verificado, os filtros por impressora e por data retornaram HTTP 500. O formulário oferece a primeira página de impressoras e a pesquisa por nome no servidor. O DTO permite observação de até 250 caracteres, mas o mapper atual ignora esse valor. Consulte [as pendências da API](BACKEND_REQUIREMENTS.md) antes da implantação.
 - O cadastro de impressora usa os setores da fábrica selecionada. Na edição, a API exige o DTO com setor e o mapper ignora sua alteração. O formulário procura o vínculo explícito pelo ID da impressora entre os setores retornados pela busca de nome. Sem vínculo único o salvamento fica bloqueado. A comunidade deve ser digitada novamente.
 - O POST de coleta não recebe corpo e não tem retentativa automática. O timeout do cliente é de cinco minutos. Após um timeout, confira os registros antes de tentar novamente. O agendamento Java é diário às 12h em America/Sao_Paulo.
-- `reportService.ts` recebe um caminho relativo à API e solicita um Blob no tipo MIME do formato escolhido. O botão só é habilitado quando a integração fornece um caminho para aquele formato. Não há URL de relatório configurada. Para integrar o contrato definitivo, conecte a resposta de prévia aos botões e renderize diretamente os campos e totais recebidos. Aplique a mesma regra às séries do Recharts.
+- Em Relatórios, selecione Consumo mensal e escolha as duas competências. A anterior começa no mês passado e a atual no mês corrente. A URL mantém `of` e `until` em `YYYY-MM`. Gerar relatório consulta `GET /report/month/{of}/{until}` sem paginação. O consumo vem de `consumption`, inclusive em intervalos não consecutivos. Limpar filtros restaura os meses iniciais. Veja [as limitações de cobertura das leituras](BACKEND_REQUIREMENTS.md#consumo-mensal-integrado).
+- Com registros disponíveis, **Ver gráficos** abre a análise de consumo. Os filtros de fábrica e setor afetam somente o modal. Os gráficos usam a lista já recebida, com rankings expansíveis e dados em tabela. Consumos ausentes deixam os totais afetados sem valor. Negativos conservam o sinal. A participação percentual fica indisponível se houver qualquer dessas inconsistências ou se o total for zero.
+- Para downloads futuros, `fetchReport` recebe um caminho relativo à API e solicita um Blob no tipo MIME do formato escolhido. O botão só é habilitado quando a integração fornece um caminho para aquele formato. Não há URL de download configurada. Para integrar o contrato definitivo, conecte a resposta de prévia aos botões e renderize diretamente os campos e totais recebidos.
 
 ## Organização e stack
 
@@ -54,7 +56,7 @@ React, TypeScript strict, Vite e React Router. Tailwind CSS, componentes locais 
 | `src/pages`, `src/components` | Telas, layout, filtros, tabelas, gráficos, formulários e componentes de UI. |
 | `src/types`, `src/services` | DTOs, paginação Spring, Axios, tradução de erros e chamadas por recurso. |
 | `src/hooks`, `src/schemas` | Consultas, mutações, filtros na URL e validação. |
-| `src/utils`, `src/lib` | Formatação de valores e classes CSS. |
+| `src/utils`, `src/lib` | Formatação de valores, agregações da análise mensal e classes CSS. |
 | `src/styles.css`, `public` | Tokens, temas, responsividade e marca. |
 | `src/test` | Vitest, Testing Library, testes de integração e dados exclusivos de teste. |
 

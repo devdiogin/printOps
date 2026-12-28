@@ -1,4 +1,28 @@
-import { api, ApiError } from './http'
+import type { MonthlyReportResponse } from '@/types/api'
+import { api, ApiError, get, segment } from './http'
+
+export async function getMonthlyReport(
+  of: string,
+  until: string,
+): Promise<MonthlyReportResponse[]> {
+  try {
+    const rows = await get<MonthlyReportResponse[] | null | ''>(
+      '/report/month/' + segment(of) + '/' + segment(until),
+    )
+    if (rows == null || rows === '') return []
+    if (!Array.isArray(rows)) throw new ApiError('Resposta inesperada do servidor.', 502)
+    return rows
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status === 404 &&
+      error.businessError &&
+      /^Contagem não encontrada[.!]?$/i.test(error.message)
+    )
+      return []
+    throw error
+  }
+}
 
 const mimeTypes = {
   pdf: 'application/pdf',
@@ -6,7 +30,7 @@ const mimeTypes = {
 }
 export type ReportFormat = keyof typeof mimeTypes
 
-// Only the API integration supplies a relative download path. No report routes exist yet.
+// Only the API integration supplies a relative download path.
 export async function fetchReport(path: string, format: ReportFormat) {
   if (!/^\/(?!\/)/.test(path) || path.includes('\\'))
     throw new ApiError('Endereço de relatório inválido.', 400)

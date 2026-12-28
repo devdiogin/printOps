@@ -783,3 +783,24 @@ fieldset.filters select,
 fieldset.filters input {
   width: 100%;
 }
+
+.monthly-report .filters {
+  align-items: flex-start;
+}
+.monthly-report .filters .actions {
+  margin-top: 1.95em;
+}
+.monthly-report :is(th, td):nth-child(n + 4) {
+  text-align: right;
+}
+.monthly-report :is(th, td):last-child {
+  font-weight: 600;
+  color: var(--fg);
+  padding-right: 20px;
+}
+@media (max-width: 760px) {
+  .monthly-report .filters .actions {
+    width: 100%;
+    margin-top: 0;
+  }
+}

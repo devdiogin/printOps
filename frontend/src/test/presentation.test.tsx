@@ -28,7 +28,7 @@ function view(page: React.ReactNode, path = '/') {
     </MemoryRouter>,
   )
 }
-it.each(['monthly', 'custom', 'sector', 'factory', 'printer', 'inventory', 'history'])(
+it.each(['custom', 'sector', 'factory', 'printer', 'inventory', 'history'])(
   'relatório %s não solicita ou gera arquivos',
   (tab) => {
     const send = vi.fn()

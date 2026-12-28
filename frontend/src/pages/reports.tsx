@@ -3,6 +3,7 @@ import { useFilters } from '@/hooks/filters'
 import { PageHeader, Select } from '@/components/common'
 import { Unavailable } from '@/components/charts'
 import { PendingFilters } from '@/components/filters'
+import { MonthlyReport } from '@/components/monthlyReport'
 import { ExportButton } from '@/components/export'
 
 const titles = {
@@ -16,7 +17,7 @@ const titles = {
 }
 type Kind = keyof typeof titles
 
-function PendingReport({ kind }: { kind: Kind }) {
+function PendingReport({ kind }: { kind: Exclude<Kind, 'monthly'> }) {
   const headers =
     kind === 'inventory'
       ? ['Impressora', 'Fabricante', 'Endereço IP', 'Setor', 'Número de série', 'Status']
@@ -89,7 +90,7 @@ export function Reports() {
           ))}
         </Select>
       </div>
-      <PendingReport kind={kind} />
+      {kind === 'monthly' ? <MonthlyReport /> : <PendingReport kind={kind} />}
     </>
   )
 }

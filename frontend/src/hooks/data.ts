@@ -4,6 +4,7 @@ import { printerService } from '@/services/printerService'
 import { sectorService } from '@/services/sectorService'
 import { factoryService } from '@/services/factoryService'
 import { countingService } from '@/services/countingService'
+import { getMonthlyReport } from '@/services/reportService'
 import { ApiError } from '@/services/http'
 import { useCatalogFilters, useFilters } from './filters'
 import type { Collection, Printer, Sector, Counting } from '@/types/api'
@@ -112,6 +113,14 @@ export function useHistory(date: string, printer: string, enabled: boolean) {
         throw error
       }
     },
+  })
+}
+export function useMonthlyReport(of: string, until: string) {
+  return useQuery({
+    queryKey: ['reports', 'monthly', of, until],
+    queryFn: () => getMonthlyReport(of, until),
+    enabled: false,
+    retry: false,
   })
 }
 export const errorText = (error: Error) =>

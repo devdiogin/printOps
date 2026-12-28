@@ -16,7 +16,21 @@ export function Dropdown({ trigger, children }: { trigger: ReactNode; children: 
 }
 export const Item = Menu.Item
 type ModalProps = { title: string; children: ReactNode; close: () => void; busy?: boolean }
-export function Modal({ title, children, close, busy, sheet }: ModalProps & { sheet?: boolean }) {
+export function Modal({
+  title,
+  children,
+  close,
+  busy,
+  sheet,
+  className,
+  description,
+  returnFocus,
+}: ModalProps & {
+  sheet?: boolean
+  className?: string
+  description?: string
+  returnFocus?: React.RefObject<HTMLButtonElement | null>
+}) {
   return (
     <Dialog.Root
       open
@@ -26,9 +40,27 @@ export function Modal({ title, children, close, busy, sheet }: ModalProps & { sh
     >
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className={sheet ? 'modal sheet' : 'modal'} aria-describedby={undefined}>
+        <Dialog.Content
+          className={['modal', sheet && 'sheet', className].filter(Boolean).join(' ')}
+          {...(!description && { 'aria-describedby': undefined })}
+          onCloseAutoFocus={
+            returnFocus
+              ? (event) => {
+                  event.preventDefault()
+                  returnFocus.current?.focus()
+                }
+              : undefined
+          }
+        >
           <div className="flex items-center justify-between mb-5">
-            <Dialog.Title>{title}</Dialog.Title>
+            <div>
+              <Dialog.Title>{title}</Dialog.Title>
+              {description && (
+                <Dialog.Description className="text-muted text-[13px] mt-1">
+                  {description}
+                </Dialog.Description>
+              )}
+            </div>
             <Dialog.Close asChild>
               <Button variant="ghost" size="icon" title="Fechar" disabled={busy}>
                 <X />
