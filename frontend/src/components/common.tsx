@@ -164,10 +164,12 @@ export function SearchInput({ placeholder = 'Pesquisar por nome' }: { placeholde
 }
 
 export function SearchBox({
+  inputRef,
   value,
   placeholder,
   change,
 }: {
+  inputRef?: React.Ref<HTMLInputElement>
   value: string
   placeholder: string
   change: (q: string) => void
@@ -184,6 +186,7 @@ export function SearchBox({
     <div className="search">
       <Search />
       <input
+        ref={inputRef}
         aria-label={placeholder}
         placeholder={placeholder}
         value={text}
