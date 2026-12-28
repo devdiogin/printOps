@@ -9,6 +9,7 @@ public interface FactoryRepository extends JpaRepository<FactoryEntity, Long> {
 
     Boolean existsByName(String name);
     Optional<FactoryEntity> findByNameContainingIgnoreCase(String name);
+    Optional<FactoryEntity> findByName(String name);
 
 
 }

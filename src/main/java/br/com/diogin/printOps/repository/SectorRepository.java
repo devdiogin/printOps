@@ -15,4 +15,5 @@ public interface SectorRepository extends JpaRepository<SectorEntity, Long> {
     Page<SectorEntity> findAllByActiveFalseOrderByNameAsc(Pageable pageable);
     Page<SectorEntity> findAllByOrderByNameAscFactoryNameAsc(Pageable pageable);
     Page<SectorEntity> findByFactoryNameContainingIgnoreCase(String factory, Pageable pageable);
+
 }
