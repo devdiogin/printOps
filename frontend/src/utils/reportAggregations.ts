@@ -41,16 +41,29 @@ function group(rows: Row[], dimension: 'factory' | 'sector') {
   return [...groups.values()].sort(byConsumption)
 }
 
-export function aggregateReport(rows: Row[]) {
+export function summarizeConsumption(rows: Pick<Row, 'consumption'>[]) {
   const total = rows.reduce<number | null>((sum, row) => add(sum, row.consumption), 0)
   const negative = rows.some(({ consumption }) => consumption != null && consumption < 0)
-  const factories = group(rows, 'factory').map((item) => ({
+  return { total, negative }
+}
+
+export function withShares<T extends ChartEntry>(
+  entries: T[],
+  total: number | null,
+  negative: boolean,
+) {
+  return entries.map((item) => ({
     ...item,
     share:
       !negative && total != null && total > 0 && item.consumption != null
         ? item.consumption / total
         : null,
   }))
+}
+
+export function aggregateReport(rows: Row[]) {
+  const { total, negative } = summarizeConsumption(rows)
+  const factories = withShares(group(rows, 'factory'), total, negative)
   const sectors = group(rows, 'sector')
   const printers = rows
     .map((row) => ({

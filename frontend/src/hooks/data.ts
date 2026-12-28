@@ -1,4 +1,10 @@
-import { useQuery, useQueryClient, useMutation, skipToken } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useQuery,
+  useQueryClient,
+  useMutation,
+  skipToken,
+} from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { printerService } from '@/services/printerService'
 import { sectorService } from '@/services/sectorService'
@@ -101,27 +107,70 @@ export function useRecentReadings() {
 }
 export function useHistory(date: string, printer: string, enabled: boolean) {
   const params = usePageRequest('collectedAt,desc')
+  const individual = !!printer && !!date
   return useQuery<Collection<Counting>>({
-    queryKey: printer ? ['history', 'printer', printer, date] : ['history', params, date],
+    queryKey: individual
+      ? ['history', 'printer', printer, date]
+      : ['history', 'page', { printer, date }, params],
     enabled,
     queryFn: async () => {
-      if (!printer) return countingService.page(params, date)
       try {
-        return [await countingService.byPrinter(printer, date)]
+        if (individual) return [await countingService.byPrinter(printer, date)]
+        if (printer) return await countingService.byPrinterName(printer, params)
+        return await countingService.page(params, date)
       } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return []
+        if (!(error instanceof ApiError)) throw error
+        if (error.status === 404 && /^Contagem não encontrada[.!]?$/i.test(error.message)) return []
+        if (error.businessError || !printer) throw error
+        if (error.status === 400) {
+          throw new ApiError(
+            individual
+              ? 'Confira o nome da impressora e a data de referência.'
+              : 'Nome da impressora inválido.',
+            400,
+          )
+        }
+        if (error.status === 404 || error.status === 500) {
+          const filter = individual ? 'impressora e data' : 'nome da impressora'
+          throw new ApiError(
+            'Consulta por ' +
+              filter +
+              ' indisponível no servidor. Tente novamente ou altere os filtros.',
+            error.status,
+          )
+        }
         throw error
       }
     },
   })
 }
-export function useMonthlyReport(of: string, until: string) {
-  return useQuery({
+// Share three slots across overlapping dashboard intervals and explicit report requests.
+const waiting: (() => void)[] = []
+let available = 3
+async function loadMonth(of: string, until: string) {
+  if (available > 0) available--
+  else await new Promise<void>((resolve) => waiting.push(resolve))
+  try {
+    return await getMonthlyReport(of, until)
+  } finally {
+    const next = waiting.shift()
+    if (next) next()
+    else available++
+  }
+}
+
+export function monthlyReportQuery(of: string, until: string) {
+  return queryOptions({
     queryKey: ['reports', 'monthly', of, until],
-    queryFn: () => getMonthlyReport(of, until),
-    enabled: false,
+    queryFn: () => loadMonth(of, until),
+    staleTime: 5 * 60_000,
     retry: false,
+    refetchOnWindowFocus: false,
   })
+}
+
+export function useMonthlyReport(of: string, until: string) {
+  return useQuery({ ...monthlyReportQuery(of, until), enabled: false })
 }
 export const errorText = (error: Error) =>
   error instanceof ApiError ? error.message : 'Não foi possível processar os dados.'

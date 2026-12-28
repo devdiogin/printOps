@@ -125,4 +125,14 @@ public class GlobalExpectionHandler {
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
+
+    @ExceptionHandler(InvalidPeriodException.class)
+    public ResponseEntity<ResponseError> handleOccurrenceCancelled(InvalidPeriodException e) {
+        var response = new ResponseError(
+                LocalDateTime.now(Clock.systemDefaultZone()),
+                HttpStatus.BAD_REQUEST,
+                e.getMessage()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
 }

@@ -19,4 +19,5 @@ public interface CountingRepository extends JpaRepository<CountingEntity, Long> 
 
     @EntityGraph(attributePaths = {"printer", "printer.sector", "printer.sector.factory"})
     List<CountingEntity> findByReferenceDateBetween(LocalDate of, LocalDate until);
+    Page<CountingEntity> findByPrinterNameContainingIgnoreCase(String printerName, Pageable pageable);
 }

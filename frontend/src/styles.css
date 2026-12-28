@@ -763,19 +763,6 @@ td a:hover,
   height: 22px;
   flex: none;
 }
-.pending-group {
-  padding: 18px 20px;
-}
-.pending-group + .pending-group {
-  border-top: 1px solid var(--border);
-}
-.pending-group .unavailable {
-  justify-content: flex-start;
-  padding: 16px 0 0;
-}
-.analytics .summary + .unavailable {
-  border-top: 1px solid var(--border);
-}
 fieldset.filters {
   min-width: 0;
 }

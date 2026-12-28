@@ -38,6 +38,16 @@ public class CountingController {
         return ResponseEntity.ok(countingService.findAll(pageable));
     }
 
+    @GetMapping("/printer/{printerName}")
+    @Operation(summary = "Buscar contagem por impressora ",
+            description = "Retorna a contagem da impressora com nome informado.")
+    @ApiResponse(responseCode = "200", description = "Contagem encontrada")
+    @ApiResponse(responseCode = "400", description = "Nome da impressora inválido", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Contagem não encontrada", content = @Content)
+    public ResponseEntity<Page<CountingResponseDto>> findByPrinterNameIgnoreCase(@PathVariable String printerName, @PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(countingService.findByPrinterNameIgnoreCase(printerName, pageable));
+    }
+
     @GetMapping("/printer/{printer}/referenceDate/{referenceDate}")
     @Operation(summary = "Buscar contagem por impressora e data de referência",
             description = "Retorna a contagem da impressora na data de referência informada.")

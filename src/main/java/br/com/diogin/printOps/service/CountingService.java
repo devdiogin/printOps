@@ -68,6 +68,12 @@ public class CountingService {
     }
 
     @Transactional(readOnly = true)
+    public Page<CountingResponseDto> findByPrinterNameIgnoreCase(String printerName, Pageable pageable) {
+        return countingRepository.findByPrinterNameContainingIgnoreCase(printerName, pageable)
+                .map(countingMapper::toResponse);
+    }
+
+    @Transactional(readOnly = true)
     public Page<CountingResponseDto> findByReferenceDate(LocalDate referenceDate, Pageable pageable) {
         return countingRepository.findByReferenceDate(referenceDate, pageable)
                 .map(countingMapper::toResponse);

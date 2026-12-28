@@ -9,8 +9,7 @@ import type { MonthlyReportResponse } from '@/types/api'
 import type { ChartData } from '@/utils/reportAggregations'
 import { number } from '@/utils/dates'
 import { ReportBars } from './ReportBars'
-import { FactoryDistribution } from './FactoryDistribution'
-import './charts.css'
+import { DistributionChart, chartColor } from './DistributionChart'
 
 function ReportSummaryCards({ data }: { data: ChartData }) {
   const indicators = [
@@ -36,14 +35,10 @@ function ReportSummaryCards({ data }: { data: ChartData }) {
   )
 }
 
-const palette = ['var(--primary)', '#0d9488', '#8b5cf6', '#d97706', '#0891b2', '#db597c']
-
 function Analysis({ rows }: { rows: MonthlyReportResponse[] }) {
   const { data, factories, sectors, factory, sector, changeFactory, setSector } =
     useMonthlyReportCharts(rows)
-  const colors = new Map(
-    factories.map(({ key }, i) => [key, palette[i] ?? 'hsl(' + ((i * 137.5) % 360) + ' 60% 53%)']),
-  )
+  const colors = new Map(factories.map(({ key }, i) => [key, chartColor(i)]))
   const distribution = data.factories.map((item) => ({ ...item, fill: colors.get(item.key) }))
   return (
     <div className="analysis-body">
@@ -87,7 +82,12 @@ function Analysis({ rows }: { rows: MonthlyReportResponse[] }) {
       <ReportSummaryCards data={data} />
       <div className="analysis-grid">
         <ReportBars dimension="factory" rows={distribution} />
-        <FactoryDistribution rows={distribution} total={data.total} negative={data.negative} />
+        <section className="panel" aria-label="Participação por fábrica">
+          <div className="panel-title">
+            <h2>Participação por fábrica</h2>
+          </div>
+          <DistributionChart rows={distribution} total={data.total} negative={data.negative} />
+        </section>
         <ReportBars dimension="sector" rows={data.sectors} />
         <ReportBars dimension="printer" rows={data.printers} />
       </div>

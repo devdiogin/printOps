@@ -3,8 +3,13 @@ import type { ChartEntry } from '@/utils/reportAggregations'
 import { number } from '@/utils/dates'
 
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 2 })
-export function shareLabel(value?: number | null) {
-  return value == null ? '—' : percent.format(value)
+const fixedPercent = new Intl.NumberFormat('pt-BR', {
+  style: 'percent',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+export function shareLabel(value?: number | null, fixed = false) {
+  return value == null ? '—' : (fixed ? fixedPercent : percent).format(value)
 }
 
 export function ChartTooltip({ active, payload }: TooltipContentProps) {

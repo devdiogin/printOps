@@ -9,6 +9,7 @@ import Dashboard from '@/pages/dashboard'
 import { Detail } from '@/pages/detail'
 import { Routes, Route } from 'react-router-dom'
 import { api, ApiError } from '@/services/http'
+import * as reports from '@/services/reportService'
 import { countingService } from '@/services/countingService'
 import { printerService } from '@/services/printerService'
 import { printerSchema, formatMac, factorySchema, sectorSchema } from '@/schemas/forms'
@@ -62,6 +63,7 @@ it('usa somente a primeira página ordenada pelo servidor para últimas leituras
   const send = vi.fn()
   api.defaults.adapter = send
   const get = vi.spyOn(countingService, 'page').mockResolvedValue(response)
+  vi.spyOn(reports, 'getMonthlyReport').mockResolvedValue([])
   view(<Dashboard />)
   expect(await screen.findByText('12.345')).toBeVisible()
   expect(get).toHaveBeenCalledExactlyOnceWith({ page: 0, size: 5, sort: 'collectedAt,desc' })
@@ -102,21 +104,24 @@ it.each(['', '?tab=monthly', '?tab=custom', '?tab=history'])(
     expect(screen.queryByText('Excel')).toBeNull()
   },
 )
-it('exige data antes de consultar por impressora e apresenta o objeto único sem paginação', async () => {
+it('consulta o nome com paginação e passa ao objeto único ao informar a data', async () => {
   const user = userEvent.setup()
   const get = vi
     .spyOn(api, 'get')
+    .mockResolvedValueOnce({ data: { ...response, number: 2, size: 20 } })
     .mockResolvedValueOnce({ data: { ...reading, totalCounter: 0, monoCounter: 0 } })
     .mockResolvedValue({ data: response })
   view(<Countings />, '/countings?q=TI%20%23&page=3&size=20')
-  expect(screen.getByRole('alert')).toHaveTextContent('Selecione a data')
-  expect(get).not.toHaveBeenCalled()
+  await screen.findByText('3 de 30')
+  expect(get).toHaveBeenCalledExactlyOnceWith('/counting/printer/TI%20%23', {
+    params: { page: 2, size: 20, sort: 'collectedAt,desc' },
+  })
   fireEvent.change(screen.getByLabelText('Data de referência'), { target: { value: '2026-11-01' } })
   await screen.findByText('01/11/2026 12:34')
-  expect(get).toHaveBeenCalledExactlyOnceWith(
-    '/counting/printer/TI%20%23/referenceDate/2026-11-01',
-    { params: undefined },
-  )
+  expect(get).toHaveBeenCalledTimes(2)
+  expect(get).toHaveBeenLastCalledWith('/counting/printer/TI%20%23/referenceDate/2026-11-01', {
+    params: undefined,
+  })
   expect(screen.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
     'TI',
     '01/11/2026',
@@ -135,7 +140,11 @@ it('exige data antes de consultar por impressora e apresenta o objeto único sem
   expect(screen.getByLabelText('Nome exato da impressora')).toHaveValue('')
 })
 it.each([404, 500])('diferencia a resposta %i da busca individual', async (status) => {
-  vi.spyOn(countingService, 'byPrinter').mockRejectedValue(new ApiError('Erro', status))
+  vi.spyOn(countingService, 'byPrinter').mockRejectedValue(
+    status === 404
+      ? new ApiError('Contagem não encontrada', status, true)
+      : new ApiError('Erro', status),
+  )
   view(<Countings />, '/countings?date=2026-11-01&q=TI')
   if (status === 404) expect(await screen.findByText('Nenhum registro encontrado.')).toBeVisible()
   else

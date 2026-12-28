@@ -130,7 +130,7 @@
 .chart-tip div {
   margin-top: 4px;
 }
-.factory-distribution {
+.consumption-distribution {
   display: grid;
   align-items: center;
   grid-template-columns: minmax(178px, 40%) minmax(0, 1fr);
@@ -138,7 +138,7 @@
   gap: 16px;
   flex: 1;
 }
-.factory-distribution .note {
+.consumption-distribution .note {
   text-align: center;
   padding: 14px 0;
 }
@@ -163,12 +163,12 @@
 .donut .recharts-tooltip-wrapper {
   z-index: 1;
 }
-.factory-distribution ul {
+.consumption-distribution ul {
   overflow: auto;
   max-height: 260px;
   font-size: 12px;
 }
-.factory-distribution li {
+.consumption-distribution li {
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr) auto 58px;
   gap: 8px;
@@ -176,20 +176,20 @@
   padding: 12px 0;
   overflow-wrap: anywhere;
 }
-.factory-distribution li + li {
+.consumption-distribution li + li {
   border-top: 1px solid var(--border);
 }
-.factory-distribution li span:last-child {
+.consumption-distribution li span:last-child {
   text-align: right;
   color: var(--nav);
 }
-.factory-distribution i {
+.consumption-distribution i {
   width: 10px;
   height: 10px;
   border-radius: 3px;
 }
 @container (max-width: 475px) {
-  .factory-distribution {
+  .consumption-distribution {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }

@@ -1,7 +1,8 @@
+import { useRef } from 'react'
 import { useHistory } from '@/hooks/data'
 import { useFilters } from '@/hooks/filters'
 import { asDate, number, timestamp, validDate } from '@/utils/dates'
-import { DataTable, Field, Result, SearchInput } from './common'
+import { DataTable, Field, Result, SearchBox } from './common'
 import { Button } from './ui/button'
 import type { Reading, PageInfo } from '@/types/api'
 export function ReadingTable({
@@ -41,24 +42,33 @@ export function ReadingTable({
 }
 export function History() {
   const { read, update } = useFilters()
+  const nameInput = useRef<HTMLInputElement>(null)
   const date = read('date')
   const printer = read('q').trim()
-  const error =
-    date && !validDate(date)
-      ? 'Informe uma data válida.'
-      : printer && !date
-        ? 'Selecione a data para consultar uma impressora.'
-        : ''
+  const error = date && !validDate(date) ? 'Informe uma data válida.' : ''
   const query = useHistory(date, printer, !error)
   return (
     <section className="panel">
       <div className="filters">
         <div className="field">
           <span>Impressora</span>
-          <SearchInput placeholder="Nome exato da impressora" />
+          <SearchBox
+            key={date}
+            inputRef={nameInput}
+            placeholder="Nome exato da impressora"
+            value={printer}
+            change={(value) => update({ q: value.trim() }, true)}
+          />
         </div>
         <Field label="Data de referência">
-          <input type="date" value={date} onChange={(e) => update({ date: e.target.value })} />
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => {
+              // Commit both filters together even when the name debounce is still pending.
+              update({ date: e.target.value, q: nameInput.current?.value.trim() ?? printer })
+            }}
+          />
         </Field>
         <Button
           variant="ghost"
@@ -73,14 +83,7 @@ export function History() {
           {error}
         </p>
       ) : (
-        <Result
-          query={query}
-          unavailable={
-            printer
-              ? 'Consulta por impressora e data indisponível no servidor. Remova o nome para consultar por data.'
-              : undefined
-          }
-        >
+        <Result query={query}>
           {(data) => (
             <ReadingTable
               showPrinter

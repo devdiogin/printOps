@@ -1,4 +1,4 @@
-import { ChartColumn, ChartBar, ChartNoAxesCombined, type LucideIcon } from 'lucide-react'
+import { ChartColumn, ChartNoAxesCombined, type LucideIcon } from 'lucide-react'
 
 export function Unavailable({
   children,
@@ -41,20 +41,6 @@ export function ConsumptionChart({ individual = false }: { individual?: boolean 
           : 'Indicadores e evolução indisponíveis.'}{' '}
         A API ainda não fornece esses resultados.
       </Unavailable>
-    </section>
-  )
-}
-export function PendingBreakdown() {
-  return (
-    <section className="panel">
-      <div className="pending-group">
-        <h2>Top 5 impressoras</h2>
-        <Unavailable icon={ChartBar}>Ranking indisponível na API.</Unavailable>
-      </div>
-      <div className="pending-group">
-        <h2>Consumo por setor</h2>
-        <Unavailable>Dados por setor indisponíveis na API.</Unavailable>
-      </div>
     </section>
   )
 }

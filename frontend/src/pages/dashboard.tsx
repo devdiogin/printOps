@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Printer, CircleCheck, ClipboardCheck, Clock3, ArrowRight } from 'lucide-react'
 import { useRecentReadings } from '@/hooks/data'
 import { Collect, Refresh, PageHeader, Result, DataTable } from '@/components/common'
-import { ConsumptionChart, PendingBreakdown } from '@/components/charts'
+import { DashboardConsumption } from '@/components/dashboard/DashboardConsumption'
 import { asDate, number, timestamp } from '@/utils/dates'
 
 const indicators = [
@@ -56,19 +56,7 @@ export default function Dashboard() {
           )}
         </Result>
       </section>
-      <div className="heading">
-        <h2>Consumo</h2>
-        <div className="actions">
-          <input type="month" disabled aria-label="Mês de referência" />
-          <select aria-label="Fábrica" disabled>
-            <option>Todas as fábricas</option>
-          </select>
-        </div>
-      </div>
-      <div className="analytics">
-        <ConsumptionChart />
-        <PendingBreakdown />
-      </div>
+      <DashboardConsumption />
     </>
   )
 }

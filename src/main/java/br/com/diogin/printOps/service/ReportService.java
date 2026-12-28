@@ -3,6 +3,7 @@ package br.com.diogin.printOps.service;
 import br.com.diogin.printOps.dto.MonthlyReportResponseDto;
 import br.com.diogin.printOps.entity.CountingEntity;
 import br.com.diogin.printOps.exception.CountingNotFoundException;
+import br.com.diogin.printOps.exception.InvalidPeriodException;
 import br.com.diogin.printOps.repository.CountingRepository;
 import br.com.diogin.printOps.repository.FactoryRepository;
 import br.com.diogin.printOps.repository.PrinterRepository;
@@ -11,34 +12,32 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.*;
 import java.util.stream.Collectors;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ReportService {
 
-    private final FactoryRepository factoryRepository;
-    private final SectorRepository sectorRepository;
-    private final PrinterRepository printerRepository;
     private final CountingRepository countingRepository;
 
-    private static final String FACTORY_NOT_FOUND = "Fábrica não encontrada";
-    private static final String PRINTER_NOT_FOUND = "Impressora não encontrada";
-    private static final String COUNTING_NOT_FOUND = "Contagem não encontrada";
-
+    @Transactional(readOnly = true)
     public List<MonthlyReportResponseDto> findByMonth(YearMonth of, YearMonth until) {
         LocalDate dateOf = of.minusMonths(1).atDay(1);
         LocalDate dateUntil = until.atEndOfMonth();
 
+        if (dateOf.isAfter(dateUntil)) {
+            throw new InvalidPeriodException("O mês final não pode ser anterior ao inicial");
+        }
+
         List<CountingEntity> countingList = countingRepository.findByReferenceDateBetween(dateOf, dateUntil);
 
         if (countingList.isEmpty()) {
-            throw new CountingNotFoundException(COUNTING_NOT_FOUND);
+            return List.of();
         }
 
         List<MonthlyReportResponseDto> listDto = new ArrayList<>();
@@ -52,6 +51,7 @@ public class ReportService {
 
             listDto.add(dto);
         }
+
         return listDto;
     }
 
@@ -64,17 +64,20 @@ public class ReportService {
         String sectorName = counting.getFirst().getPrinter().getSector().getName();
         String printerName = counting.getFirst().getPrinter().getName();
 
-        Optional<CountingEntity> previousReading = counting.stream()
+        Long previousReading = counting.stream()
                 .filter(c -> !c.getReferenceDate().isAfter(dateOfEnd))
-                .max(Comparator.comparing(CountingEntity::getReferenceDate));
+                .max(Comparator.comparing(CountingEntity::getReferenceDate))
+                .map(CountingEntity::getTotalCounter)
+                .orElse(null);
 
-        Optional<CountingEntity> currentReading = counting.stream()
+        Long currentReading = counting.stream()
                 .filter(c -> !c.getReferenceDate().isAfter(dateUntilEnd))
-                .max(Comparator.comparing(CountingEntity::getReferenceDate));
+                .max(Comparator.comparing(CountingEntity::getReferenceDate))
+                .map(CountingEntity::getTotalCounter)
+                .orElse(null);
 
-        Long consumption = currentReading.get().getTotalCounter() - previousReading.get().getTotalCounter();
+        Long consumption = (currentReading != null && previousReading != null) ? currentReading - previousReading : null;
 
-        return new MonthlyReportResponseDto
-                (factoryName, sectorName, printerName, previousReading.get().getTotalCounter(), currentReading.get().getTotalCounter(), consumption);
+        return new MonthlyReportResponseDto (factoryName, sectorName, printerName, previousReading, currentReading, consumption);
     }
 }
