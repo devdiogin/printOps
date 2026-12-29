@@ -354,6 +354,29 @@ main {
   line-height: 1.15;
   margin-top: 9px;
 }
+.dashboard-stats .stat > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.dashboard-stats b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 1.15em;
+}
+.dashboard-stats b i {
+  width: 2em;
+  height: 0.85em;
+  border-radius: 4px;
+  background: var(--border);
+}
+.dashboard-stats b small {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--muted);
+}
 .stat span,
 .empty > svg.lucide {
   display: grid;

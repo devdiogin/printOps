@@ -1,18 +1,27 @@
 import { Link } from 'react-router-dom'
-import { Printer, CircleCheck, ClipboardCheck, Clock3, ArrowRight } from 'lucide-react'
+import {
+  Printer,
+  CircleCheck,
+  ClipboardCheck,
+  CircleAlert,
+  ArrowRight,
+  TriangleAlert,
+} from 'lucide-react'
+import { useDashboardIndicators } from '@/hooks/useDashboardIndicators'
 import { useRecentReadings } from '@/hooks/data'
 import { Collect, Refresh, PageHeader, Result, DataTable } from '@/components/common'
 import { DashboardConsumption } from '@/components/dashboard/DashboardConsumption'
 import { asDate, number, timestamp } from '@/utils/dates'
 
-const indicators = [
-  ['Total de impressoras', Printer, 'blue'],
-  ['Impressoras ativas', CircleCheck, 'green'],
-  ['Com leitura hoje', ClipboardCheck, 'violet'],
-  ['Sem leitura hoje', Clock3, 'amber'],
-] as const
 export default function Dashboard() {
   const recent = useRecentReadings()
+  const { total, active, readings, open } = useDashboardIndicators()
+  const indicators = [
+    ['Total de impressoras', total, Printer, 'blue'],
+    ['Impressoras ativas', active, CircleCheck, 'green'],
+    ['Com leitura hoje', readings, ClipboardCheck, 'violet'],
+    ['Ocorrências abertas', open, CircleAlert, 'amber'],
+  ] as const
   return (
     <>
       <PageHeader
@@ -22,12 +31,30 @@ export default function Dashboard() {
         <Refresh />
         <Collect />
       </PageHeader>
-      <section className="stats">
-        {indicators.map(([label, Icon, tone]) => (
+      <section className="stats dashboard-stats" aria-label="Indicadores" aria-live="polite">
+        {indicators.map(([label, query, Icon, tone]) => (
           <div key={label} className="panel stat">
             <div>
               {label}
-              <small className="block mt-2">Indisponível</small>
+              <b aria-busy={query.isPending}>
+                {query.isPending ? (
+                  <i className="animate-pulse" aria-label="Carregando" role="status" />
+                ) : query.data === undefined ? (
+                  <small>Indisponível</small>
+                ) : (
+                  <>
+                    {number(query.data)}
+                    {query.isRefetchError && (
+                      <small title="O valor pode estar desatualizado">
+                        <TriangleAlert
+                          aria-label="O valor pode estar desatualizado"
+                          className="amber"
+                        />
+                      </small>
+                    )}
+                  </>
+                )}
+              </b>
             </div>
             <span className={tone}>
               <Icon />

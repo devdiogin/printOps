@@ -60,15 +60,14 @@ const response = {
   content: [reading],
 }
 it('usa somente a primeira página ordenada pelo servidor para últimas leituras', async () => {
-  const send = vi.fn()
-  api.defaults.adapter = send
-  const get = vi.spyOn(countingService, 'page').mockResolvedValue(response)
+  const get = vi.spyOn(api, 'get').mockResolvedValue({ data: response })
   vi.spyOn(reports, 'getMonthlyReport').mockResolvedValue([])
   view(<Dashboard />)
   expect(await screen.findByText('12.345')).toBeVisible()
-  expect(get).toHaveBeenCalledExactlyOnceWith({ page: 0, size: 5, sort: 'collectedAt,desc' })
-  expect(send).not.toHaveBeenCalled()
-  expect(screen.queryByText('300')).toBeNull()
+  expect(get.mock.calls.filter(([url]) => url === '/counting')).toEqual([
+    ['/counting', { params: { page: 0, size: 5, sort: 'collectedAt,desc' } }],
+  ])
+  expect(within(screen.getByRole('table')).queryByText('300')).toBeNull()
   expect(screen.getByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', '/countings')
 })
 it('consulta histórico por data e renderiza valores nulos como traços', async () => {
