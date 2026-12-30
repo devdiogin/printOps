@@ -1,19 +1,19 @@
 services:
   backend:
-    container_name: api-printops
-    image: api-printops:latest
+    container_name: printops-backend
+    image: printops-backend:latest
     restart: unless-stopped
     build:
       context: ./backend
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "8000:8080"
     networks:
       - dev
 
   frontend:
-    container_name: front-printops
-    image: front-printops:latest
+    container_name: printops-frontend
+    image: printops-frontend:latest
     restart: unless-stopped
     build:
       context: ./frontend
