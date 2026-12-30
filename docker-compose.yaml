@@ -6,19 +6,38 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    env_file:
+      - backend/.env
+    environment:
+      SPRING_DATASOURCE_URL: ${PRINTOPS_DB_URL:-jdbc:postgresql://host.docker.internal:5432/print_ops}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
     ports:
       - "8000:8080"
     networks:
       - dev
 
   frontend:
+    depends_on:
+      backend:
+        condition: service_healthy
     container_name: printops-frontend
     image: printops-frontend:latest
     restart: unless-stopped
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    env_file:
+      - frontend/.env
     ports:
-      - "5173:5173"
+      - "5173:80"
     networks:
       - dev
+
+networks:
+  dev:
+    driver: bridge
