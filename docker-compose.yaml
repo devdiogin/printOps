@@ -26,3 +26,7 @@ services:
       - "5173:80"
     networks:
       - infra_dev
+
+networks:
+  infra_dev:
+    external: true
