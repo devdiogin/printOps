@@ -1,5 +1,16 @@
-import type { MonthlyReportResponse } from '@/types/api'
+import type { EvolutionReportResponse, MonthlyReportResponse } from '@/types/api'
 import { api, ApiError, get, segment } from './http'
+
+export async function getEvolutionReport(
+  until: string,
+  month: number,
+): Promise<EvolutionReportResponse[]> {
+  const rows = await get<EvolutionReportResponse[]>(
+    '/report/evolution/' + segment(until) + '/' + segment(month),
+  )
+  if (!Array.isArray(rows)) throw new ApiError('Resposta inesperada do servidor.', 502)
+  return [...rows].sort((a, b) => a.referenceYearMonth.localeCompare(b.referenceYearMonth))
+}
 
 export async function getMonthlyReport(
   of: string,

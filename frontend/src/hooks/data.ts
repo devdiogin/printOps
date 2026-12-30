@@ -10,7 +10,7 @@ import { printerService } from '@/services/printerService'
 import { sectorService } from '@/services/sectorService'
 import { factoryService } from '@/services/factoryService'
 import { countingService } from '@/services/countingService'
-import { getMonthlyReport } from '@/services/reportService'
+import { getEvolutionReport, getMonthlyReport } from '@/services/reportService'
 import { ApiError } from '@/services/http'
 import { useCatalogFilters, useFilters } from './filters'
 import type { Collection, Printer, Sector, Counting } from '@/types/api'
@@ -166,6 +166,14 @@ export function monthlyReportQuery(of: string, until: string) {
     staleTime: 5 * 60_000,
     retry: false,
     refetchOnWindowFocus: false,
+  })
+}
+
+export function useEvolutionReport(until: string, month: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['reports', 'evolution', until, month],
+    queryFn: () => getEvolutionReport(until, month),
+    enabled,
   })
 }
 

@@ -3,11 +3,13 @@ import { useFilters } from '@/hooks/filters'
 import { PageHeader, Select } from '@/components/common'
 import { Unavailable } from '@/components/charts'
 import { PendingFilters } from '@/components/filters'
+import { EvolutionReport } from '@/components/EvolutionReport'
 import { MonthlyReport } from '@/components/monthlyReport'
 import { ExportButton } from '@/components/export'
 
 const titles = {
   monthly: 'Consumo mensal',
+  evolution: 'Evolução dos contadores',
   custom: 'Consumo por período',
   printer: 'Consumo por impressora',
   sector: 'Consumo por setor',
@@ -17,7 +19,7 @@ const titles = {
 }
 type Kind = keyof typeof titles
 
-function PendingReport({ kind }: { kind: Exclude<Kind, 'monthly'> }) {
+function PendingReport({ kind }: { kind: Exclude<Kind, 'monthly' | 'evolution'> }) {
   const headers =
     kind === 'inventory'
       ? ['Impressora', 'Fabricante', 'Endereço IP', 'Setor', 'Número de série', 'Status']
@@ -90,7 +92,13 @@ export function Reports() {
           ))}
         </Select>
       </div>
-      {kind === 'monthly' ? <MonthlyReport /> : <PendingReport kind={kind} />}
+      {kind === 'monthly' ? (
+        <MonthlyReport />
+      ) : kind === 'evolution' ? (
+        <EvolutionReport />
+      ) : (
+        <PendingReport kind={kind} />
+      )}
     </>
   )
 }

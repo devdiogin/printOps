@@ -75,8 +75,12 @@ export function consumptionSeries(
   const breakdown = current.status === 'ready' ? selected : null
   return {
     current,
-    previousMonth: series[1].month,
-    variation: monthlyVariation(current.consumption, series[1].consumption, current.partial),
+    previousMonth: series[1]?.month ?? reportMonths(parseISO(current.month)).of,
+    variation: monthlyVariation(
+      current.consumption,
+      series[1]?.consumption ?? null,
+      current.partial,
+    ),
     printers: breakdown?.printers.slice(0, 5) ?? [],
     sectors: breakdown ? sectorDistribution(breakdown) : [],
     series: series.reverse(),

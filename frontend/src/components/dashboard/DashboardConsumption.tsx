@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useDashboardConsumption } from '@/hooks/useDashboardConsumption'
 import { monthLabel, number } from '@/utils/dates'
+import { EvolutionChart, EvolutionResult } from '../reports/EvolutionChart'
 import { ConsumptionTrend } from './ConsumptionTrend'
 import { ConsumptionBreakdown } from './ConsumptionBreakdown'
 import './consumption.css'
@@ -32,12 +33,13 @@ export function DashboardConsumption() {
     series,
     update,
   } = data
+  const title = factory ? 'Evolução do consumo' : 'Evolução dos contadores'
   const loading = current.status === 'loading'
   return (
     <>
       <div className="heading consumption-heading">
         <div className="actions">
-          <h2>Consumo</h2>
+          <h2>Consumo e contadores</h2>
           {current.partial && <span className="badge partial">Período parcial</span>}
         </div>
         <div className="actions">
@@ -63,21 +65,9 @@ export function DashboardConsumption() {
         </div>
       </div>
       <div className="analytics consumption">
-        <section className="panel trend-panel" aria-label="Evolução do consumo">
+        <section className="panel trend-panel" aria-label={title}>
           <div className="panel-title">
-            <h2>Evolução do consumo</h2>
-            <select
-              aria-label="Intervalo do gráfico"
-              className="compact"
-              value={months}
-              onChange={({ target }) => update({ months: target.value }, true)}
-            >
-              {[3, 6, 12].map((value) => (
-                <option key={value} value={value}>
-                  Últimos {value} meses
-                </option>
-              ))}
-            </select>
+            <h2>Resumo de consumo mensal</h2>
           </div>
           <div className="summary" aria-live="polite" aria-busy={loading}>
             <div>
@@ -102,7 +92,31 @@ export function DashboardConsumption() {
               </small>
             </div>
           </div>
-          <ConsumptionTrend series={series} />
+          <div className="panel-title border-t">
+            <div>
+              <h2>{title}</h2>
+              {factory && <small>{factory}</small>}
+            </div>
+            <select
+              aria-label="Intervalo do gráfico"
+              className="compact"
+              value={months}
+              onChange={({ target }) => update({ months: target.value }, true)}
+            >
+              {[3, 6, 12].map((value) => (
+                <option key={value} value={value}>
+                  Últimos {value} meses
+                </option>
+              ))}
+            </select>
+          </div>
+          {factory ? (
+            <ConsumptionTrend series={series} />
+          ) : (
+            <EvolutionResult query={data.evolution}>
+              {(rows) => <EvolutionChart rows={rows} until={month} months={months} />}
+            </EvolutionResult>
+          )}
         </section>
         <ConsumptionBreakdown data={data} />
       </div>

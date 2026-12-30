@@ -62,6 +62,8 @@ const response = {
 it('usa somente a primeira página ordenada pelo servidor para últimas leituras', async () => {
   const get = vi.spyOn(api, 'get').mockResolvedValue({ data: response })
   vi.spyOn(reports, 'getMonthlyReport').mockResolvedValue([])
+  vi.spyOn(reports, 'getEvolutionReport').mockResolvedValue([])
+  get.mockImplementation(async (url) => ({ data: url === '/factory' ? [] : response }))
   view(<Dashboard />)
   expect(await screen.findByText('12.345')).toBeVisible()
   expect(get.mock.calls.filter(([url]) => url === '/counting')).toEqual([

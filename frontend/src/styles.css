@@ -814,3 +814,19 @@ fieldset.filters input {
     margin-top: 0;
   }
 }
+
+.evolution-report :is(td,th):nth-child(n+2) { text-align:right }
+.evolution-stats {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr));
+  padding: 0 20px 12px;
+  gap:12px;
+}
+.evolution-stats .stat b {font-size:clamp(18px,2vw,24px);overflow-wrap:anywhere}
+.evolution-stats .stat > div {min-width:0}
+.evolution-modal.modal {width:min(960px,94vw)}
+.evolution-modal select {max-width:100%}
+.evolution-modal .trend-plot {height:clamp(240px,48dvh,460px);margin:16px 0 0}
+@media(max-width:560px){
+ .evolution-stats .stat span {position:static}
+ .evolution-modal.modal {padding:14px}
+}

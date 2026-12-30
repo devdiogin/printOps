@@ -58,6 +58,11 @@ export interface Reading {
 export interface Counting extends Reading {
   printerName: string
 }
+export interface EvolutionReportResponse {
+  totalCounter: number
+  referenceYearMonth: string
+  dailyAverage: number
+}
 export interface MonthlyReportResponse {
   factoryName: string | null
   sectorName: string | null
