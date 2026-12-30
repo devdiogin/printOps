@@ -3,12 +3,7 @@ spring:
     name: printOps
 
   profiles:
-    active: dev
-
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: validate
+    active: ${PROFILES_ACTIVE}
 
 management:
   endpoints:
@@ -18,3 +13,8 @@ management:
   endpoint:
     health:
       show-details: never
+
+springdoc:
+  swagger-ui:
+    tags-sorter: alpha
+    operations-sorter: method
