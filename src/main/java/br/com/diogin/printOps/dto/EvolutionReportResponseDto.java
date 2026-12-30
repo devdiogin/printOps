@@ -1,8 +1,11 @@
 package br.com.diogin.printOps.dto;
 
+import java.math.BigDecimal;
+import java.time.YearMonth;
+
 public record EvolutionReportResponseDto(
         Long totalCounter,
-        Long dailyAverage,
-        Long monthAverage
+        YearMonth referenceYearMonth,
+        BigDecimal dailyAverage
 ) {
 }
